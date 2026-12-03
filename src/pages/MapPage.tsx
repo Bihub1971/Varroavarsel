@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
+import { applyNorwegianLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "../lib/maplibre";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Polygon } from "geojson";
 import { supabase } from "../lib/supabase";
@@ -8,8 +8,6 @@ import { formatDate, REPORTERS_LABELS, STATUS_COLORS, STATUS_DESCRIPTIONS, STATU
 import type { CellStatus, PublicCell } from "../lib/types";
 import Legend from "../components/Legend";
 
-const STYLE_URL =
-  (import.meta.env.VITE_MAP_STYLE_URL as string | undefined) ?? "https://tiles.openfreemap.org/styles/liberty";
 
 // Grey grid is only drawn when zoomed in enough to keep the cell count small.
 const GRID_MIN_ZOOM = 7;
@@ -75,8 +73,10 @@ export default function MapPage() {
     const map = new maplibregl.Map({
       container: container.current,
       style: STYLE_URL,
-      center: [10.5, 63.5],
-      zoom: 4,
+      bounds: [
+        [4.5, 57.8],
+        [31.5, 71.2],
+      ], // mainland Norway
       minZoom: 3,
       maxZoom: 11, // never zoom closer than a cell is meaningful
       attributionControl: { compact: true },
@@ -96,7 +96,9 @@ export default function MapPage() {
       setShowGridHint(map.getZoom() < GRID_MIN_ZOOM);
     };
 
-    map.on("load", async () => {
+    // style.load fires before tiles are loaded, so cells can be drawn as early as possible.
+    map.once("style.load", async () => {
+      applyNorwegianLabels(map);
       map.addSource("grid", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({
         id: "grid-fill",
@@ -125,14 +127,15 @@ export default function MapPage() {
             "red", STATUS_COLORS.red,
             STATUS_COLORS.insufficient,
           ],
-          "fill-opacity": 0.55,
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 9, 0.55],
         },
       });
       map.addLayer({
         id: "cells-line",
         type: "line",
         source: "cells",
-        paint: { "line-color": "#ffffff", "line-width": 1 },
+        // No outlines when zoomed out: they would hide the colours of tiny cells.
+        paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0, 8, 1] },
       });
 
       const { data, error: rpcError } = await dataPromise;
@@ -145,6 +148,7 @@ export default function MapPage() {
           byId.set(c.h3_cell, c);
         }
         (map.getSource("cells") as GeoJSONSource).setData(statusFeatures(cells));
+        map.once("render", () => performance.mark("cells-rendered"));
       }
       refreshGrid();
     });
@@ -172,7 +176,8 @@ export default function MapPage() {
 
   return (
     <div className="relative h-full min-h-[400px]">
-      <div ref={container} className="absolute inset-0" aria-label="Kart over varroastatus" />
+      {/* Inline style: maplibre-gl.css sets position: relative on the map container. */}
+      <div ref={container} style={{ position: "absolute", inset: 0 }} aria-label="Kart over varroastatus" />
       <div className="pointer-events-none absolute bottom-6 left-2 right-2 sm:right-auto sm:max-w-xs">
         <Legend compactHint={showGridHint ? "Zoom inn for å se rutenettet. Områder uten farge har for få innmeldinger." : undefined} />
       </div>

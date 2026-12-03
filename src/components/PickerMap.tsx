@@ -1,9 +1,7 @@
 import { useEffect, useRef } from "react";
-import * as maplibregl from "maplibre-gl";
+import { applyNorwegianLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "../lib/maplibre";
 import type { Map as MlMap, MapMouseEvent, Marker } from "maplibre-gl";
 
-const STYLE_URL =
-  (import.meta.env.VITE_MAP_STYLE_URL as string | undefined) ?? "https://tiles.openfreemap.org/styles/liberty";
 
 type Point = { lat: number; lng: number };
 
@@ -36,6 +34,7 @@ export default function PickerMap({
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("click", (e: MapMouseEvent) => onPickRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
     map.getCanvas().style.cursor = "crosshair";
+    map.once("style.load", () => applyNorwegianLabels(map));
     mapRef.current = map;
     return () => {
       map.remove();

@@ -169,3 +169,28 @@ describe("public_cell_status", () => {
     expect(rows).toEqual(expected);
   });
 });
+
+describe("performance", () => {
+  it("handles 500 cells quickly even with stale planner statistics", async () => {
+    // Set-based insert inside the test transaction: the planner has no statistics for these rows.
+    await db.query(`
+      with u as (
+        insert into auth.users (id, email)
+        select gen_random_uuid(), 'perf-' || g || '@example.test' from generate_series(1, 1500) g
+        returning id
+      ), numbered as (
+        select id, row_number() over () as rn from u
+      ), a as (
+        insert into public.apiaries (owner_id, lat, lng, h3_cell)
+        select id, 60, 10, 'perf-cell-' || (rn % 500) from numbered
+        returning id
+      )
+      insert into public.mite_counts (apiary_id, counted_on, method, value)
+      select id, date '2026-08-15', 'natural_drop', 1.5 from a`);
+    const t0 = performance.now();
+    const s = await status();
+    const ms = performance.now() - t0;
+    expect([...s.keys()].filter((k) => k.startsWith("perf-cell-"))).toHaveLength(500);
+    expect(ms).toBeLessThan(1000);
+  });
+});

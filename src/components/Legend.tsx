@@ -6,7 +6,8 @@ import type { CellStatus } from "../lib/types";
 const ORDER: CellStatus[] = ["green", "orange", "red", "insufficient"];
 
 export default function Legend({ compactHint }: { compactHint?: string }) {
-  const [open, setOpen] = useState(true);
+  // Collapsed by default on phones so the map stays visible.
+  const [open, setOpen] = useState(() => window.matchMedia("(min-width: 640px)").matches);
   return (
     <div className="pointer-events-auto rounded-lg bg-white/95 p-3 text-sm shadow-md">
       <button

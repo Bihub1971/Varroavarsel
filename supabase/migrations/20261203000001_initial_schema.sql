@@ -199,14 +199,21 @@ returns table (
   reinvasion_flag boolean, -- phase 2; always false for now
   updated_at date
 )
-language sql
+language plpgsql
 stable
 set search_path = ''
+-- Plan with the actual parameter values: a generic plan is orders of magnitude slower here.
+set plan_cache_mode = force_custom_plan
 as $$
+#variable_conflict use_column
+begin
+  return query
   with params as (
     select least(greatest(coalesce(window_days, 28), 7), 90) as wd
   ),
-  eligible as (
+  -- CTEs are materialized: with stale statistics the planner otherwise re-runs the
+  -- aggregates once per cell (seen: 47 s for 500 cells instead of ~10 ms).
+  eligible as materialized (
     -- Counts in the window, for methods/months that have thresholds.
     -- treatment_drop is never part of the traffic light.
     select a.h3_cell, a.owner_id, m.method, m.value, m.counted_on
@@ -222,21 +229,21 @@ as $$
           and t.month = extract(month from m.counted_on)::int
       )
   ),
-  cells as (
+  cells as materialized (
     select e.h3_cell, count(distinct e.owner_id) as n, max(e.counted_on) as last_count
     from eligible e
     group by e.h3_cell
     having count(distinct e.owner_id) >= private.min_reporters()
   ),
-  per_method as (
+  per_method as materialized (
+    -- Computed once for all cells; only cells in "cells" are returned.
     select e.h3_cell, e.method,
            percentile_cont(0.5) within group (order by e.value) as median,
            max(e.counted_on) as last_on
     from eligible e
-    join cells c on c.h3_cell = e.h3_cell
     group by e.h3_cell, e.method
   ),
-  classified as (
+  classified as materialized (
     -- Median compared with the thresholds of the month of the method's latest count.
     select pm.h3_cell,
            private.severity(pm.median::numeric, t.green_below, t.red_above) as severity
@@ -253,6 +260,7 @@ as $$
   from cells c
   join classified cl on cl.h3_cell = c.h3_cell
   group by c.h3_cell, c.n, c.last_count;
+end;
 $$;
 
 -- Public entry point. Thin wrapper so the calculation can be tested for any date.
