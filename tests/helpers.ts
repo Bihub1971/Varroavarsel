@@ -34,3 +34,27 @@ export async function insertApiary(ownerId: string, h3_cell: string, lat = 60, l
   if (error) throw error;
   return data.id as string;
 }
+
+/**
+ * Inserts a loss report directly in Postgres, pretending "today" is inside the reporting window
+ * (the window guard only accepts the override from postgres sessions).
+ */
+export async function insertLossDirect(apiaryId: string, season: string, period: "autumn" | "winter", coloniesStart: number) {
+  const { default: pg } = await import("pg");
+  const { DB_URL } = await import("./env");
+  const client = new pg.Client({ connectionString: DB_URL });
+  await client.connect();
+  try {
+    const y = Number(season.slice(0, 4));
+    const inside = period === "autumn" ? `${y}-11-01` : `${y + 1}-04-01`;
+    await client.query("begin");
+    await client.query("select set_config('varroavarsel.today', $1, true)", [inside]);
+    await client.query(
+      "insert into public.colony_losses (apiary_id, season, period, colonies_start) values ($1, $2, $3, $4)",
+      [apiaryId, season, period, coloniesStart],
+    );
+    await client.query("commit");
+  } finally {
+    await client.end();
+  }
+}

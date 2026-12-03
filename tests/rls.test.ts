@@ -4,7 +4,8 @@
 //  - insert with someone else's apiary_id is rejected
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { latLngToCell } from "h3-js";
-import { admin, anon, createUser, deleteUser, insertApiary, type TestUser } from "./helpers";
+import { admin, anon, createUser, deleteUser, insertApiary, insertLossDirect, type TestUser } from "./helpers";
+import { openPeriod } from "../src/lib/seasons";
 import { API_URL, ANON_KEY } from "./env";
 
 const LAT = 59.91;
@@ -25,8 +26,8 @@ beforeAll(async () => {
   for (const id of [apiaryA, apiaryB]) {
     const r1 = await admin.from("mite_counts").insert({ apiary_id: id, counted_on: "2026-08-10", method: "natural_drop", value: 3 });
     const r2 = await admin.from("treatments").insert({ apiary_id: id, method: "formic", started_on: "2026-08-01" });
-    const r3 = await admin.from("colony_losses").insert({ apiary_id: id, season: "2025/2026", period: "winter", colonies_start: 5 });
-    for (const r of [r1, r2, r3]) if (r.error) throw r.error;
+    for (const r of [r1, r2]) if (r.error) throw r.error;
+    await insertLossDirect(id, "2025/2026", "winter", 5);
   }
   for (const u of [a, b]) {
     const { error } = await admin.from("consents").insert({ user_id: u.id, policy_version: "test" });
@@ -119,6 +120,27 @@ describe("signed-in user", () => {
     expect(t.error).not.toBeNull();
     const l = await a.client.from("colony_losses").insert({ apiary_id: apiaryB, season: "2026/2027", period: "autumn", colonies_start: 2 });
     expect(l.error).not.toBeNull();
+  });
+
+  it("cannot report losses for a closed period", async () => {
+    const { error } = await a.client
+      .from("colony_losses")
+      .insert({ apiary_id: apiaryA, season: "2020/2021", period: "autumn", colonies_start: 4 });
+    expect(error?.hint).toBe("loss_period_closed");
+  });
+
+  const now = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" }); // YYYY-MM-DD
+  const open = openPeriod(now);
+  it.skipIf(!open)("can report and correct own losses in the open period", async () => {
+    const row = { apiary_id: apiaryA, season: open!.season, period: open!.period, colonies_start: 6, lost_dead_or_empty: 1 };
+    const ins = await a.client.from("colony_losses").upsert(row, { onConflict: "apiary_id,season,period" });
+    expect(ins.error).toBeNull();
+    const upd = await a.client
+      .from("colony_losses")
+      .upsert({ ...row, lost_dead_or_empty: 2 }, { onConflict: "apiary_id,season,period" })
+      .select("lost_dead_or_empty")
+      .single();
+    expect(upd.data?.lost_dead_or_empty).toBe(2);
   });
 
   it("cannot move own mite count to someone else's apiary", async () => {
