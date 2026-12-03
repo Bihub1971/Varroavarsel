@@ -9,7 +9,9 @@ beskrivelse.
 | Del | Hvor |
 | --- | --- |
 | Datamodell, RLS, `public_cell_status`, `delete_my_account` | `supabase/migrations/` |
-| Lagring av bigård med validering av H3-celle | `supabase/functions/save-apiary/` |
+| Lagring av bigård med validering av H3-celle og land | `supabase/functions/save-apiary/` |
+| Landgrenser NO/DK (generert) | `supabase/functions/_shared/`, `scripts/build-country-polygons.mjs` |
+| UI-tekster (nb) og landvalg | `src/i18n/`, `src/config.ts` |
 | Frontend (React, Vite, Tailwind, MapLibre, h3-js) | `src/` |
 | Tester | `src/**/*.test.ts` (enhet), `tests/` (database/RLS mot lokal Supabase) |
 
@@ -26,6 +28,11 @@ Viktige valg:
 - Statusen bruker grensene for måneden til siste telling per metode. Måneder uten grenser (nov–apr) gir ingen
   farge.
 - Samtykke lagres i `consents` (bruker, versjon, tidspunkt).
+- **Land (NO/DK)** lagres per bigård og per terskel. `save-apiary` avgjør landet med innebygde polygoner
+  (aldri ekstern geokoding) og avviser posisjoner utenfor Norge og Danmark. Natural Earth mangler mange
+  kystøyer, så polygonene har 50 km (NO) / 20 km (DK) buffer mot havet, mens nabolandenes landområder er
+  trukket fra igjen (2 km toleranse langs landegrensen). Danmark har ingen terskler ennå.
+- **Språk:** all UI-tekst ligger i `src/i18n/nb.ts`. Se «Språk og land» i `CLAUDE.md` for hvordan dansk legges til.
 - Bakgrunnskart fra OpenFreeMap (`VITE_MAP_STYLE_URL`).
 
 ## Lokal utvikling
@@ -44,7 +51,7 @@ Innloggingslenker havner i Mailpit lokalt: http://127.0.0.1:54324
 ## Tester
 
 ```sh
-npm test          # enhetstester (frontend)
+npm test          # enhetstester (frontend, språkfil-vakt, landbestemmelse)
 npm run test:db   # RLS-, Edge Function- og terskeltester mot LOKAL Supabase
 ```
 

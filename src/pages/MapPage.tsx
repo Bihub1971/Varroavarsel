@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { applyNorwegianLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "../lib/maplibre";
+import { applyLocalizedLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "../lib/maplibre";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Polygon } from "geojson";
 import { supabase } from "../lib/supabase";
 import { cellRing, cellsInBounds } from "../lib/h3";
-import { formatDate, REPORTERS_LABELS, STATUS_COLORS, STATUS_DESCRIPTIONS, STATUS_LABELS } from "../lib/labels";
+import { formatDate, STATUS_COLORS } from "../lib/labels";
+import { t } from "../i18n";
+import { APP_COUNTRY, COUNTRY_BOUNDS } from "../config";
 import type { CellStatus, PublicCell } from "../lib/types";
 import Legend from "../components/Legend";
-
 
 // Grey grid is only drawn when zoomed in enough to keep the cell count small.
 const GRID_MIN_ZOOM = 7;
@@ -49,15 +50,15 @@ function popupHtml(status: CellStatus, cell?: PublicCell) {
   let html = `<div style="max-width:240px;font-family:inherit">
     <div style="display:flex;align-items:center;gap:6px;font-weight:600">
       <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${color}"></span>
-      ${esc(STATUS_LABELS[status])}
+      ${esc(t.status.labels[status])}
     </div>
-    <p style="margin:6px 0 0;color:#57534e;font-size:13px">${esc(STATUS_DESCRIPTIONS[status])}</p>`;
+    <p style="margin:6px 0 0;color:#57534e;font-size:13px">${esc(t.status.descriptions[status])}</p>`;
   if (cell) {
-    html += `<p style="margin:6px 0 0;font-size:13px">${esc(REPORTERS_LABELS[cell.reporters] ?? cell.reporters)}</p>`;
+    html += `<p style="margin:6px 0 0;font-size:13px">${esc(t.reporters[cell.reporters] ?? cell.reporters)}</p>`;
     if (cell.reinvasion_flag) {
-      html += `<p style="margin:6px 0 0;font-size:13px;color:#b45309">⚠ Tegn på reinvasjon etter behandling</p>`;
+      html += `<p style="margin:6px 0 0;font-size:13px;color:#b45309">⚠ ${esc(t.map.reinvasion)}</p>`;
     }
-    html += `<p style="margin:6px 0 0;font-size:12px;color:#78716c">Siste telling: ${esc(formatDate(cell.updated_at))}</p>`;
+    html += `<p style="margin:6px 0 0;font-size:12px;color:#78716c">${esc(t.map.lastCount(formatDate(cell.updated_at)))}</p>`;
   }
   return html + "</div>";
 }
@@ -73,10 +74,7 @@ export default function MapPage() {
     const map = new maplibregl.Map({
       container: container.current,
       style: STYLE_URL,
-      bounds: [
-        [4.5, 57.8],
-        [31.5, 71.2],
-      ], // mainland Norway
+      bounds: COUNTRY_BOUNDS[APP_COUNTRY],
       minZoom: 3,
       maxZoom: 11, // never zoom closer than a cell is meaningful
       attributionControl: { compact: true },
@@ -98,7 +96,7 @@ export default function MapPage() {
 
     // style.load fires before tiles are loaded, so cells can be drawn as early as possible.
     map.once("style.load", async () => {
-      applyNorwegianLabels(map);
+      applyLocalizedLabels(map);
       map.addSource("grid", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({
         id: "grid-fill",
@@ -140,7 +138,7 @@ export default function MapPage() {
 
       const { data, error: rpcError } = await dataPromise;
       if (rpcError) {
-        setError("Kunne ikke hente kartdata. Prøv å laste siden på nytt.");
+        setError(t.map.loadError);
       } else {
         const cells = (data ?? []) as PublicCell[];
         for (const c of cells) {
@@ -177,9 +175,9 @@ export default function MapPage() {
   return (
     <div className="relative h-full min-h-[400px]">
       {/* Inline style: maplibre-gl.css sets position: relative on the map container. */}
-      <div ref={container} style={{ position: "absolute", inset: 0 }} aria-label="Kart over varroastatus" />
+      <div ref={container} style={{ position: "absolute", inset: 0 }} aria-label={t.map.ariaLabel} />
       <div className="pointer-events-none absolute bottom-6 left-2 right-2 sm:right-auto sm:max-w-xs">
-        <Legend compactHint={showGridHint ? "Zoom inn for å se rutenettet. Områder uten farge har for få innmeldinger." : undefined} />
+        <Legend compactHint={showGridHint ? t.legend.zoomHint : undefined} />
       </div>
       {error && (
         <div className="absolute left-1/2 top-4 -translate-x-1/2 rounded bg-red-50 px-4 py-2 text-sm text-red-800 shadow">

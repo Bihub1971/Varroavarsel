@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../lib/auth";
+import { t } from "../i18n";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `block rounded px-3 py-2 text-sm font-medium ${
@@ -17,21 +18,21 @@ export default function Layout() {
       <header className="z-20 border-b border-stone-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2">
           <NavLink to="/" className="flex items-center gap-2 text-lg font-bold text-honey-700" onClick={close}>
-            <span aria-hidden>🐝</span> Varroavarsel
+            <span aria-hidden>🐝</span> {t.common.appName}
           </NavLink>
           <button
             className="rounded p-2 text-stone-700 sm:hidden"
-            aria-label={open ? "Lukk meny" : "Åpne meny"}
+            aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
           >
             {open ? "✕" : "☰"}
           </button>
           <nav className={`${open ? "block" : "hidden"} absolute inset-x-0 top-12 border-b border-stone-200 bg-white p-2 sm:static sm:flex sm:gap-1 sm:border-0 sm:p-0`}>
-            <NavLink to="/" end className={linkClass} onClick={close}>Kart</NavLink>
-            <NavLink to="/meld-inn" className={linkClass} onClick={close}>Meld inn telling</NavLink>
-            <NavLink to="/mine-bigarder" className={linkClass} onClick={close}>Mine bigårder</NavLink>
-            <NavLink to="/om" className={linkClass} onClick={close}>Om og personvern</NavLink>
+            <NavLink to="/" end className={linkClass} onClick={close}>{t.nav.map}</NavLink>
+            <NavLink to="/meld-inn" className={linkClass} onClick={close}>{t.nav.report}</NavLink>
+            <NavLink to="/mine-bigarder" className={linkClass} onClick={close}>{t.nav.apiaries}</NavLink>
+            <NavLink to="/om" className={linkClass} onClick={close}>{t.nav.about}</NavLink>
             {session ? (
               <button
                 className="block w-full rounded px-3 py-2 text-left text-sm font-medium text-stone-700 hover:bg-stone-100 sm:w-auto"
@@ -40,10 +41,10 @@ export default function Layout() {
                   signOut();
                 }}
               >
-                Logg ut
+                {t.nav.logout}
               </button>
             ) : (
-              <NavLink to="/logg-inn" className={linkClass} onClick={close}>Logg inn</NavLink>
+              <NavLink to="/logg-inn" className={linkClass} onClick={close}>{t.nav.login}</NavLink>
             )}
           </nav>
         </div>

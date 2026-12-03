@@ -3,6 +3,7 @@ import Layout from "./components/Layout";
 import ConsentGate from "./components/ConsentGate";
 import MapPage from "./pages/MapPage";
 import { useAuth } from "./lib/auth";
+import { t } from "./i18n";
 import { lazy, Suspense, type ReactNode } from "react";
 
 const LoginPage = lazy(() => import("./pages/LoginPage"));
@@ -13,16 +14,16 @@ const AboutPage = lazy(() => import("./pages/AboutPage"));
 function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading, hasConsent } = useAuth();
   const location = useLocation();
-  if (loading) return <p className="p-6 text-stone-500">Laster …</p>;
+  if (loading) return <p className="p-6 text-stone-500">{t.common.loading}</p>;
   if (!session) return <Navigate to="/logg-inn" replace state={{ from: location.pathname }} />;
-  if (hasConsent === null) return <p className="p-6 text-stone-500">Laster …</p>;
+  if (hasConsent === null) return <p className="p-6 text-stone-500">{t.common.loading}</p>;
   if (!hasConsent) return <ConsentGate />;
   return <>{children}</>;
 }
 
 export default function App() {
   return (
-    <Suspense fallback={<p className="p-6 text-stone-500">Laster …</p>}>
+    <Suspense fallback={<p className="p-6 text-stone-500">{t.common.loading}</p>}>
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<MapPage />} />

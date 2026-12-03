@@ -14,6 +14,7 @@ export type Apiary = {
   lat: number;
   lng: number;
   h3_cell: string;
+  country: "NO" | "DK";
   colony_count: number | null;
   created_at: string;
 };
@@ -31,6 +32,7 @@ export type TreatmentMethod =
   | "other";
 
 export type Threshold = {
+  country: "NO" | "DK";
   method: Exclude<CountMethod, "treatment_drop">;
   month: number;
   green_below: number;

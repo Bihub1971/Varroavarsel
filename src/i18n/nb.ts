@@ -1,0 +1,266 @@
+// All user-facing text, Norwegian (bokmål).
+//
+// To add Danish: create da.ts with `export const da: Messages = { ... }` (TypeScript then
+// requires exactly the same keys) and register it in ./index.ts.
+// Keep keys in English; only values are translated.
+
+import type { CellStatus, CountMethod, TreatmentMethod } from "../lib/types";
+
+type MethodText = { label: string; unit: string; help: string };
+
+export const nb = {
+  meta: {
+    htmlLang: "nb",
+    /** BCP 47 locale for dates and numbers */
+    locale: "nb-NO",
+    title: "Varroavarsel",
+    description: "Varroavarsel – anonymt kart over varroatellinger fra birøktere.",
+    /** Vector tile name fields for map labels, in order of preference */
+    mapNameFields: ["name:nb", "name:no", "name"],
+  },
+
+  common: {
+    appName: "Varroavarsel",
+    loading: "Laster …",
+    save: "Lagre",
+    saving: "Lagrer …",
+    cancel: "Avbryt",
+    edit: "Endre",
+    delete: "Slett",
+    readMore: "Les mer",
+    tryAgain: "Prøv igjen.",
+  },
+
+  nav: {
+    map: "Kart",
+    report: "Meld inn telling",
+    apiaries: "Mine bigårder",
+    about: "Om og personvern",
+    login: "Logg inn",
+    logout: "Logg ut",
+    openMenu: "Åpne meny",
+    closeMenu: "Lukk meny",
+  },
+
+  status: {
+    labels: {
+      green: "Lavt middtrykk",
+      orange: "Moderat middtrykk – følg med",
+      red: "Høyt middtrykk – vurder behandling",
+      insufficient: "For få innmeldinger",
+    } satisfies Record<CellStatus, string>,
+    descriptions: {
+      green: "Medianen av tellingene i ruta ligger under grønn grense for måneden.",
+      orange: "Medianen ligger mellom grønn og rød grense.",
+      red: "Medianen ligger over rød grense for måneden.",
+      insufficient:
+        "Færre enn 3 ulike birøktere har meldt inn de siste 4 ukene. Ruta vises ikke for å beskytte dem som har meldt inn.",
+    } satisfies Record<CellStatus, string>,
+  },
+
+  reporters: {
+    "3+": "3 eller flere birøktere",
+    "5+": "5 eller flere birøktere",
+    "10+": "10 eller flere birøktere",
+  } as Record<string, string>,
+
+  methods: {
+    natural_drop: {
+      label: "Naturlig nedfall",
+      unit: "midd per døgn",
+      help:
+        "Legg et nedfallsbrett (gjerne med matolje eller vaselin) under nettingbunnen i 3–7 døgn. " +
+        "Tell middene og del på antall døgn.",
+    },
+    alcohol_wash: {
+      label: "Alkoholvask",
+      unit: "% angrep",
+      help:
+        "Rist ca. 300 bier (en halv desiliter) fra en yngelramme – uten dronningen – i sprit eller spylervæske i ett minutt. " +
+        "Tell middene. Prosent = midd ÷ antall bier × 100 (med 300 bier: midd ÷ 3).",
+    },
+    sugar_roll: {
+      label: "Melisrulling",
+      unit: "% angrep",
+      help:
+        "Som alkoholvask, men bierne ristes med to spiseskjeer melis i et glass med netting og slippes tilbake i kuben. " +
+        "Prosent = midd ÷ antall bier × 100.",
+    },
+    treatment_drop: {
+      label: "Nedfall etter behandling",
+      unit: "midd totalt",
+      help:
+        "Totalt antall midd som falt ned etter en behandling. Brukes ikke i trafikklyset, " +
+        "men hjelper oss å oppdage reinvasjon fra naboområder.",
+    },
+  } satisfies Record<CountMethod, MethodText>,
+
+  treatments: {
+    formic: "Maursyre",
+    oxalic_drip: "Oksalsyre – drypping",
+    oxalic_sublimation: "Oksalsyre – fordamping",
+    thymol: "Tymol",
+    lactic: "Melkesyre",
+    brood_break: "Yngelstopp",
+    drone_brood_removal: "Utskjæring av droneyngel",
+    other: "Annet",
+  } satisfies Record<TreatmentMethod, string>,
+
+  months: [
+    "januar",
+    "februar",
+    "mars",
+    "april",
+    "mai",
+    "juni",
+    "juli",
+    "august",
+    "september",
+    "oktober",
+    "november",
+    "desember",
+  ],
+
+  legend: {
+    title: "Forklaring",
+    summary: "Siste 4 uker. Hver rute er ca. 6 km på tvers og vises bare når minst 3 birøktere har meldt inn.",
+    zoomHint: "Zoom inn for å se rutenettet. Områder uten farge har for få innmeldinger.",
+  },
+
+  map: {
+    ariaLabel: "Kart over varroastatus",
+    loadError: "Kunne ikke hente kartdata. Prøv å laste siden på nytt.",
+    reinvasion: "Tegn på reinvasjon etter behandling",
+    lastCount: (date: string) => `Siste telling: ${date}`,
+  },
+
+  consent: {
+    title: "Samtykke",
+    intro: "Før du kan melde inn, må du godta personvernerklæringen.",
+    acceptPrefix: "Jeg har lest og godtar ",
+    policyLink: "personvernerklæringen",
+    acceptSuffix: ".",
+    continue: "Fortsett",
+    saveError: "Kunne ikke lagre samtykket. Prøv igjen.",
+  },
+
+  login: {
+    title: "Logg inn eller registrer deg",
+    intro: "Du får en innloggingslenke på e-post. Du trenger ikke passord. Ny bruker opprettes automatisk.",
+    email: "E-postadresse",
+    consentSuffix:
+      ". Posisjonen til bigårdene mine er bare synlig for meg, og kartet viser bare anonyme ruter.",
+    sendError: "Kunne ikke sende lenken. Sjekk adressen og prøv igjen om litt.",
+    send: "Send innloggingslenke",
+    sending: "Sender …",
+    sentTitle: "Sjekk e-posten din",
+    sentPrefix: "Vi har sendt en innloggingslenke til ",
+    sentSuffix: ". Åpne lenken på denne enheten for å logge inn. Lenken er gyldig i én time.",
+    otherEmail: "Bruk en annen e-postadresse",
+  },
+
+  apiaries: {
+    title: "Mine bigårder",
+    intro:
+      "Posisjonen er bare synlig for deg. På det offentlige kartet inngår bigården kun i en rute på ca. 6 km, og bare " +
+      "når minst 3 birøktere har meldt inn i samme rute.",
+    loadError: "Kunne ikke hente bigårdene dine.",
+    none: "Du har ingen bigårder ennå.",
+    unnamed: "Uten navn",
+    colonies: (n: number) => `${n} bifolk`,
+    report: "Meld inn",
+    add: "Legg til bigård",
+    newTitle: "Ny bigård",
+    editTitle: "Endre bigård",
+    clickMap: "Klikk på kartet der bigården står",
+    useMyLocation: "Bruk min posisjon",
+    name: "Navn (valgfritt, bare for deg)",
+    colonyCount: "Antall bifolk",
+    pickFirst: "Klikk på kartet for å plassere bigården.",
+    saveError: "Kunne ikke lagre bigården. Prøv igjen.",
+    outsideCountries: "Posisjonen ligger utenfor områdene tjenesten dekker (Norge og Danmark).",
+    deleteConfirm: (name: string | null) =>
+      `Slette «${name || "bigården"}» og alle tellinger knyttet til den? Dette kan ikke angres.`,
+    deleteError: "Kunne ikke slette bigården.",
+    locationError: "Fikk ikke tilgang til posisjonen din. Klikk på kartet i stedet.",
+  },
+
+  report: {
+    title: "Meld inn telling",
+    needApiary: "Du må legge til en bigård før du kan melde inn.",
+    saved: "Takk! Tellingen er lagret.",
+    apiary: "Bigård",
+    apiaryFallback: (n: number) => `Bigård ${n}`,
+    date: "Dato",
+    method: "Metode",
+    value: (unit: string) => `Verdi (${unit})`,
+    coloniesCounted: "Antall bifolk talt",
+    averageHint: "Oppgi gjennomsnittet for bifolkene du har talt.",
+    collapsed: "Bifolket har kollapset eller blitt røvet",
+    treatmentToggle: "Registrer behandling (valgfritt)",
+    treatment: "Behandling",
+    started: "Startet",
+    ended: "Avsluttet (tom hvis pågående)",
+    note: "Notat (valgfritt, bare for deg)",
+    submit: "Lagre telling",
+    valueRange: (max: number) => `Verdien må være et tall mellom 0 og ${max}.`,
+    valueMin: "Verdien må være et tall på 0 eller mer.",
+    endBeforeStart: "Sluttdato for behandling kan ikke være før startdato.",
+    saveError: "Kunne ikke lagre tellingen. Prøv igjen.",
+    treatmentError: "Tellingen er lagret, men behandlingen kunne ikke lagres.",
+  },
+
+  about: {
+    title: "Om Varroavarsel",
+    intro:
+      "Varroavarsel er en gratis og reklamefri tjeneste der birøktere frivillig melder inn varroatellinger. Målet er " +
+      "å gi alle et bilde av middtrykket i nærområdet, slik at det blir lettere å velge riktig tidspunkt for " +
+      "behandling og å oppdage reinvasjon.",
+    howTitle: "Hvordan kartet fungerer",
+    how:
+      "Landet er delt inn i sekskantede ruter på ca. 6 km på tvers (ca. 36 km²). For hver rute regner vi ut " +
+      "medianen av tellingene de siste 4 ukene, per metode, og sammenligner med grensene under. Gir metodene ulik " +
+      "farge, vises den verste. Nedfall etter behandling brukes ikke i fargene.",
+    table: { method: "Metode", months: "Måneder", greenBelow: "Grønn under", redAbove: "Rød over" },
+    tableNote: "Grensene er foreløpige og vil bli justert. Utenfor disse månedene gir ikke metoden farge.",
+    privacyTitle: "Personvern",
+    version: (v: string) => `Versjon ${v}`,
+    storedTitle: "Hva vi lagrer",
+    stored: [
+      "E-postadressen din, for innlogging med engangslenke.",
+      "Bigårdenes posisjon, navn og antall bifolk.",
+      "Tellinger, behandlinger og notater du melder inn.",
+      "Tidspunktet da du godtok denne personvernerklæringen.",
+    ],
+    visibleTitle: "Hvem som ser hva",
+    visible: [
+      "Den nøyaktige posisjonen og navnet på bigårdene dine er bare synlig for deg.",
+      "Offentlig vises bare ruter på ca. 6 km med farge, «3+», «5+» eller «10+» birøktere og dato for siste " +
+        "telling. Ingen navn, e-postadresser eller bigårder vises noe sted.",
+      "En rute vises bare når minst 3 ulike birøktere har meldt inn. Ellers forblir den grå.",
+      "Vi bruker ikke analyseverktøy, sporing eller annonser.",
+    ],
+    whereTitle: "Hvor dataene lagres",
+    where:
+      "Dataene lagres hos Supabase i EU (Frankfurt). Bakgrunnskartet hentes fra OpenFreeMap, som da ser " +
+      "IP-adressen din, slik alle kartfliser krever.",
+    rightsTitle: "Dine rettigheter",
+    rights:
+      "Du kan når som helst slette kontoen din og alle data selv, nederst på denne siden. Du kan også be om innsyn " +
+      "eller retting ved å kontakte oss.",
+    controllerTitle: "Behandlingsansvarlig og kontakt",
+    deleteTitle: "Slett konto",
+    deleteLoginFirst: "Logg inn for å slette kontoen din og alle data.",
+    deleteWarningPrefix:
+      "Sletter kontoen din, alle bigårder, tellinger, behandlinger, tapstall og samtykket ditt for godt. Dette kan " +
+      "ikke angres. Skriv ",
+    deleteWarningSuffix: " for å bekrefte.",
+    deleteWord: "SLETT",
+    deleteConfirmLabel: "Skriv SLETT for å bekrefte",
+    deleteButton: "Slett konto og alle data",
+    deleting: "Sletter …",
+    deleteError: "Noe gikk galt. Prøv igjen eller kontakt oss.",
+  },
+};
+
+export type Messages = typeof nb;

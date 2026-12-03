@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { cellFor } from "../lib/h3";
 import type { Apiary } from "../lib/types";
 import PickerMap from "../components/PickerMap";
+import { t } from "../i18n";
 
 type Draft = {
   id?: string;
@@ -14,6 +16,19 @@ type Draft = {
 
 const emptyDraft: Draft = { name: "", colony_count: "", point: null };
 
+/** Maps an error code from Edge Function save-apiary to a message. */
+async function saveErrorMessage(error: unknown): Promise<string> {
+  if (error instanceof FunctionsHttpError) {
+    try {
+      const body = await error.context.json();
+      if (body?.error === "outside_supported_countries") return t.apiaries.outsideCountries;
+    } catch {
+      /* fall through */
+    }
+  }
+  return t.apiaries.saveError;
+}
+
 export default function ApiariesPage() {
   const [apiaries, setApiaries] = useState<Apiary[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -23,9 +38,9 @@ export default function ApiariesPage() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("apiaries")
-      .select("id, name, lat, lng, h3_cell, colony_count, created_at")
+      .select("id, name, lat, lng, h3_cell, country, colony_count, created_at")
       .order("created_at");
-    if (error) setError("Kunne ikke hente bigårdene dine.");
+    if (error) setError(t.apiaries.loadError);
     setApiaries((data ?? []) as Apiary[]);
   }, []);
 
@@ -41,7 +56,7 @@ export default function ApiariesPage() {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!draft?.point) {
-      setError("Klikk på kartet for å plassere bigården.");
+      setError(t.apiaries.pickFirst);
       return;
     }
     setSaving(true);
@@ -59,7 +74,7 @@ export default function ApiariesPage() {
     });
     setSaving(false);
     if (error) {
-      setError("Kunne ikke lagre bigården. Prøv igjen.");
+      setError(await saveErrorMessage(error));
       return;
     }
     setDraft(null);
@@ -67,9 +82,9 @@ export default function ApiariesPage() {
   }
 
   async function remove(a: Apiary) {
-    if (!confirm(`Slette «${a.name || "bigården"}» og alle tellinger knyttet til den? Dette kan ikke angres.`)) return;
+    if (!confirm(t.apiaries.deleteConfirm(a.name))) return;
     const { error } = await supabase.from("apiaries").delete().eq("id", a.id);
-    if (error) setError("Kunne ikke slette bigården.");
+    if (error) setError(t.apiaries.deleteError);
     load();
   }
 
@@ -78,38 +93,35 @@ export default function ApiariesPage() {
     navigator.geolocation.getCurrentPosition(
       (pos) =>
         setDraft((d) => d && { ...d, point: { lat: pos.coords.latitude, lng: pos.coords.longitude } }),
-      () => setError("Fikk ikke tilgang til posisjonen din. Klikk på kartet i stedet."),
+      () => setError(t.apiaries.locationError),
       { enableHighAccuracy: true, timeout: 10000 },
     );
   }
 
   return (
     <div className="mx-auto max-w-3xl p-4 sm:p-6">
-      <h1 className="mb-1 text-xl font-bold">Mine bigårder</h1>
-      <p className="mb-4 text-sm text-stone-600">
-        Posisjonen er bare synlig for deg. På det offentlige kartet inngår bigården kun i en rute på ca. 6 km, og bare
-        når minst 3 birøktere har meldt inn i samme rute.
-      </p>
+      <h1 className="mb-1 text-xl font-bold">{t.apiaries.title}</h1>
+      <p className="mb-4 text-sm text-stone-600">{t.apiaries.intro}</p>
 
       {error && <p className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 
       {apiaries === null ? (
-        <p className="text-stone-500">Laster …</p>
+        <p className="text-stone-500">{t.common.loading}</p>
       ) : (
         <ul className="mb-6 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
-          {apiaries.length === 0 && <li className="p-4 text-stone-600">Du har ingen bigårder ennå.</li>}
+          {apiaries.length === 0 && <li className="p-4 text-stone-600">{t.apiaries.none}</li>}
           {apiaries.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
               <div>
-                <div className="font-medium">{a.name || "Uten navn"}</div>
+                <div className="font-medium">{a.name || t.apiaries.unnamed}</div>
                 <div className="text-sm text-stone-600">
-                  {a.colony_count != null ? `${a.colony_count} bifolk · ` : ""}
+                  {a.colony_count != null ? `${t.apiaries.colonies(a.colony_count)} · ` : ""}
                   {a.lat.toFixed(4)}, {a.lng.toFixed(4)}
                 </div>
               </div>
               <div className="flex gap-2 text-sm">
                 <Link to={`/meld-inn?bigard=${a.id}`} className="rounded bg-honey-600 px-3 py-1.5 font-medium text-white">
-                  Meld inn
+                  {t.apiaries.report}
                 </Link>
                 <button
                   className="rounded border border-stone-300 px-3 py-1.5"
@@ -122,10 +134,10 @@ export default function ApiariesPage() {
                     })
                   }
                 >
-                  Endre
+                  {t.common.edit}
                 </button>
                 <button className="rounded border border-red-200 px-3 py-1.5 text-red-700" onClick={() => remove(a)}>
-                  Slett
+                  {t.common.delete}
                 </button>
               </div>
             </li>
@@ -135,19 +147,19 @@ export default function ApiariesPage() {
 
       {draft ? (
         <form onSubmit={save} className="space-y-4 rounded-lg border border-stone-200 bg-white p-4">
-          <h2 className="font-semibold">{draft.id ? "Endre bigård" : "Ny bigård"}</h2>
+          <h2 className="font-semibold">{draft.id ? t.apiaries.editTitle : t.apiaries.newTitle}</h2>
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-sm font-medium">Klikk på kartet der bigården står</span>
+              <span className="text-sm font-medium">{t.apiaries.clickMap}</span>
               <button type="button" className="text-sm text-honey-700 underline" onClick={fillMyLocation}>
-                Bruk min posisjon
+                {t.apiaries.useMyLocation}
               </button>
             </div>
             <PickerMap value={draft.point} others={others} onPick={(point) => setDraft({ ...draft, point })} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block text-sm font-medium">Navn (valgfritt, bare for deg)</span>
+              <span className="mb-1 block text-sm font-medium">{t.apiaries.name}</span>
               <input
                 className="w-full rounded border border-stone-300 px-3 py-2"
                 maxLength={100}
@@ -156,7 +168,7 @@ export default function ApiariesPage() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-medium">Antall bifolk</span>
+              <span className="mb-1 block text-sm font-medium">{t.apiaries.colonyCount}</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -174,10 +186,10 @@ export default function ApiariesPage() {
               disabled={saving || !draft.point}
               className="rounded bg-honey-600 px-4 py-2 font-medium text-white disabled:opacity-50"
             >
-              {saving ? "Lagrer …" : "Lagre"}
+              {saving ? t.common.saving : t.common.save}
             </button>
             <button type="button" className="rounded px-4 py-2 text-stone-700" onClick={() => setDraft(null)}>
-              Avbryt
+              {t.common.cancel}
             </button>
           </div>
         </form>
@@ -186,7 +198,7 @@ export default function ApiariesPage() {
           className="rounded bg-honey-600 px-4 py-2 font-medium text-white"
           onClick={() => setDraft({ ...emptyDraft })}
         >
-          Legg til bigård
+          {t.apiaries.add}
         </button>
       )}
     </div>

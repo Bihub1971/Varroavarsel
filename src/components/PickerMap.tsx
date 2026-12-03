@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { applyNorwegianLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "../lib/maplibre";
+import { applyLocalizedLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "../lib/maplibre";
+import { APP_COUNTRY, COUNTRY_BOUNDS } from "../config";
 import type { Map as MlMap, MapMouseEvent, Marker } from "maplibre-gl";
 
 
@@ -27,14 +28,13 @@ export default function PickerMap({
     const map = new maplibregl.Map({
       container: container.current,
       style: STYLE_URL,
-      center: value ? [value.lng, value.lat] : [10.5, 63.5],
-      zoom: value ? 11 : 4,
+      ...(value ? { center: [value.lng, value.lat] as [number, number], zoom: 11 } : { bounds: COUNTRY_BOUNDS[APP_COUNTRY] }),
       attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("click", (e: MapMouseEvent) => onPickRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
     map.getCanvas().style.cursor = "crosshair";
-    map.once("style.load", () => applyNorwegianLabels(map));
+    map.once("style.load", () => applyLocalizedLabels(map));
     mapRef.current = map;
     return () => {
       map.remove();

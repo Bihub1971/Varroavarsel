@@ -4,9 +4,9 @@ import type { Threshold } from "./types";
 
 // Mirrors the seed in the first migration.
 const seed: Threshold[] = [
-  ...[6, 7].map((month) => ({ method: "natural_drop" as const, month, green_below: 2, red_above: 5 })),
-  ...[8, 9].map((month) => ({ method: "natural_drop" as const, month, green_below: 1, red_above: 2 })),
-  ...[5, 6, 7, 8, 9, 10].map((month) => ({ method: "alcohol_wash" as const, month, green_below: 1, red_above: 3 })),
+  ...[6, 7].map((month) => ({ country: "NO" as const, method: "natural_drop" as const, month, green_below: 2, red_above: 5 })),
+  ...[8, 9].map((month) => ({ country: "NO" as const, method: "natural_drop" as const, month, green_below: 1, red_above: 2 })),
+  ...[5, 6, 7, 8, 9, 10].map((month) => ({ country: "NO" as const, method: "alcohol_wash" as const, month, green_below: 1, red_above: 3 })),
 ];
 
 describe("summarizeThresholds", () => {

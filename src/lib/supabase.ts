@@ -4,7 +4,8 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 if (!url || !anonKey) {
-  throw new Error("VITE_SUPABASE_URL og VITE_SUPABASE_ANON_KEY må settes i .env");
+  // Developer-facing configuration error (not UI text).
+  throw new Error("VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set in .env");
 }
 
 // Only the public anon/publishable key is used in the frontend.

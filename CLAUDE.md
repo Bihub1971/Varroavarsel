@@ -8,6 +8,8 @@ Legg denne filen i rotmappen til et nytt repo som `CLAUDE.md`, og start Claude C
 En frittstående, gratis og reklamefri nettjeneste der birøktere frivillig melder inn varroatellinger.
 Offentlig vises bare et anonymt kart med sekskantruter (~5 km) farget grønn / oransje / rød.
 Brukergrensesnitt på norsk (bokmål). Kode, tabellnavn og kommentarer på engelsk.
+Tjenesten skal senere utvides til Danmark (dansk språk og danske terskler). Dette er forberedt i datamodell og
+kode, men ikke bygget. Se «Språk og land».
 
 ## Teknologi
 
@@ -25,6 +27,7 @@ Brukergrensesnitt på norsk (bokmål). Kode, tabellnavn og kommentarer på engel
    Ellers returneres status `insufficient`.
 4. Ingen navn, e-post eller bigårds-id i noe offentlig endepunkt eller eksport.
 5. Brukeren kan slette konto og alle data selv (kaskadesletting).
+6. Posisjoner sendes aldri til eksterne tjenester (f.eks. geokoding). Land avgjøres med polygoner som ligger i koden.
 
 ## Datamodell (Supabase / Postgres)
 
@@ -36,6 +39,7 @@ create table apiaries (
   lat double precision not null,     -- kun synlig for eier
   lng double precision not null,
   h3_cell text not null,             -- H3 resolusjon 6 (~36 km², ~6 km på tvers). Beregnes ved lagring.
+  country text not null default 'NO' check (country in ('NO','DK')),  -- utledes av posisjon i save-apiary
   colony_count int,
   created_at timestamptz default now()
 );
@@ -80,6 +84,16 @@ create table colony_losses (
   note text,
   reported_at timestamptz default now(),
   unique (apiary_id, season, period)
+);
+
+-- Terskler for trafikklyset, per land, metode og måned.
+create table thresholds (
+  country text not null check (country in ('NO','DK')),   -- ingen default: hver rad må angi land
+  method text not null check (method in ('natural_drop','alcohol_wash','sugar_roll')),
+  month int not null check (month between 1 and 12),
+  green_below numeric not null,       -- grønn hvis median < green_below
+  red_above numeric not null,         -- rød hvis median > red_above, ellers oransje
+  primary key (country, method, month)
 );
 ```
 
@@ -134,8 +148,12 @@ Regler:
 - Test (obligatorisk): med anon-nøkkel gir `select` mot hver tabell 0 rader eller feil; med bruker A er bruker
   B sine bigårder usynlige; insert med fremmed `apiary_id` avvises.
 
-- `h3_cell` beregnes i frontend med `h3-js` (`latLngToCell(lat, lng, 6)`) og valideres i en trigger eller Edge Function.
-  Bekreft resolusjon med meg før bygging: res 6 ≈ 6 km på tvers, res 7 ≈ 2,5 km.
+- `h3_cell` beregnes i frontend med `h3-js` (`latLngToCell(lat, lng, 6)`, resolusjon 6 er bekreftet) og valideres i
+  Edge Function `save-apiary` (Supabase Postgres har ikke H3-utvidelsen). Klienter har ikke INSERT/UPDATE på
+  `apiaries.lat/lng/h3_cell/country`; bare `name` og `colony_count` kan oppdateres direkte.
+- `country` utledes i `save-apiary` med polygoner i `supabase/functions/_shared/countryPolygons.ts` (Natural Earth,
+  generert av `scripts/build-country-polygons.mjs`). Posisjoner utenfor Norge og Danmark avvises
+  (`outside_supported_countries`).
 - Velg region Frankfurt (eu-central-1), ikke Stockholm: regional kjøring av Edge Functions finnes ikke i Stockholm.
 - Bruk betalt plan (Pro) før lansering: gratisprosjekter pauses ved lav aktivitet, og tjenesten er sesongbasert.
 
@@ -151,8 +169,10 @@ Lag en `security definer`-funksjon `public_cell_status(window_days int default 2
 | reinvasion_flag | true hvis minst 2 bigårder i cellen har stigende nedfall etter avsluttet behandling |
 | updated_at | siste telling i vinduet |
 
-Statusberegning: median per metode innen vinduet, sammenlignet med terskler fra en konfigurasjonstabell `thresholds`
-(måned × metode × grønn/oransje-grense × oransje/rød-grense). Startverdier (foreløpige):
+Statusberegning: median per metode innen vinduet, sammenlignet med terskler fra konfigurasjonstabellen `thresholds`
+(land × måned × metode × grønn/oransje-grense × oransje/rød-grense). Hver bigård vurderes mot tersklene for
+landet den står i (`apiaries.country`). Tellinger fra land uten terskler for måneden teller verken i fargen eller
+som innmeldere. Startverdier for Norge (foreløpige; Danmark har ingen terskler ennå):
 
 | metode | måneder | grønn under | rød over |
 | --- | --- | --- | --- |
@@ -174,6 +194,18 @@ Fargeskala for tap: under 10 % grønn, 10–20 % oransje, over 20 % rød (forel�
 Reinvasjonsflagg for én bigård: etter `ended_on` for siste behandling finnes minst to `natural_drop`-tellinger
 der den siste er minst dobbelt så høy som den første og over grønn grense.
 
+## Språk og land
+
+- All tekst i brukergrensesnittet ligger i `src/i18n/nb.ts`. Komponenter bruker `t.…` fra `src/i18n`, aldri
+  tekst direkte i JSX. En test (`src/i18n/i18n.test.ts`) feiler hvis norske bokstaver eller JSX-tekst dukker opp
+  utenfor `src/i18n`.
+- Dansk legges til som `src/i18n/da.ts` typet som `Messages` (samme nøkler som `nb`), og registreres i
+  `src/i18n/index.ts`. Kartetiketter følger `t.meta.mapNameFields`, datoer og tall `t.meta.locale`.
+- Landet nettstedet betjener settes i `src/config.ts` (`APP_COUNTRY`). Det styrer startutsnittet på kartet og
+  hvilke terskler Om-siden viser. Databasen har allerede `country` per bigård og per terskel.
+- Før dansk lansering: danske terskler i en migrasjon, `da.ts`, valg av språk/land (domene eller miljøvariabel),
+  og personvernteksten på dansk.
+
 ## Sider
 
 1. **Kart (offentlig, forside):** H3-celler farget etter status, grå for `insufficient`. Klikk på celle viser status,
@@ -192,6 +224,7 @@ der den siste er minst dobbelt så høy som den første og over grønn grense.
 **Fase 1 (bygg nå):** datamodell + RLS, auth, bigård, innmelding, `public_cell_status`, kartside, om/personvern.
 **Fase 2:** innmelding av høst- og vintertap med eget tapskart per sesong, påminnelser på e-post (Edge Function + cron) 3 uker etter behandling og hver 3. uke ut oktober,
 reinvasjonsflagg, min side med graf.
+**Senere (Danmark):** dansk språkfil, danske terskler og dansk domene. Forberedt, se «Språk og land».
 **Fase 3:** API for journalsystemer (f.eks. Bihub) med API-nøkkel per bruker, anonymisert CSV-eksport for forskere
 (kun celle, måned, metode, verdi, og tap per celle og sesong). Eksporten kobler middtellinger i aug–okt
 med påfølgende vintertap per anonym bigård (tilfeldig id per eksport), slik at forskere kan teste sammenhengen.
@@ -202,11 +235,11 @@ med påfølgende vintertap per anonym bigård (tilfeldig id per eksport), slik a
   (skriv test som prøver med anon-nøkkel).
 - En celle med 2 innmeldere vises grå; med 3 vises farge.
 - Kartet laster på mobil på under 3 sekunder med 500 celler.
-- All tekst i UI er på norsk.
+- All tekst i UI er på norsk, og ligger i språkfilen `src/i18n/nb.ts`.
 
 ## Arbeidsmåte
 
 - Lag Supabase-migrasjoner i `supabase/migrations`, ikke klikk i dashbordet.
-- Skriv tester for terskelberegning og RLS.
+- Skriv tester for terskelberegning (også per land), landbestemmelse og RLS.
 - Commit små steg med tydelige meldinger.
 - Ikke legg inn analyseverktøy, sporing eller annonser.
