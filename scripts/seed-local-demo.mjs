@@ -9,12 +9,15 @@
 // Test users log in with magic link in Mailpit (http://127.0.0.1:54324): demo1@example.test … demo5@example.test.
 // Refuses to run against anything but localhost.
 import { execSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { createClient } from "@supabase/supabase-js";
 import { cellToLatLng, latLngToCell } from "h3-js";
 
-const DEMO_DATE = "2026-09-25";
-const POLICY_VERSION = "2026-12-03";
+const dateArg = process.argv.indexOf("--date");
+const DEMO_DATE = dateArg > 0 ? process.argv[dateArg + 1] : "2026-09-25";
+if (!/^\d{4}-\d{2}-\d{2}$/.test(DEMO_DATE)) throw new Error("--date must be YYYY-MM-DD");
+const POLICY_VERSION = "2026-12-03.2"; // = PRIVACY_POLICY_VERSION in src/lib/labels.ts
 
 const env = Object.fromEntries(
   execSync("supabase status -o env", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
@@ -149,6 +152,31 @@ for (const [place, set] of Object.entries(cells)) {
 
 await setDevClockAllowed(true);
 await db.query("insert into private.dev_clock (today) values ($1)", [DEMO_DATE]);
+
+// Reminders: demo1 and demo3 opt in (demo2 does not).
+await db.query(
+  `insert into public.reminder_settings (user_id, enabled) values ($1, true), ($2, true)
+   on conflict (user_id) do update set enabled = true`,
+  [U(1), U(3)],
+);
+
+// Local pg_cron -> send-reminders wiring, from the git-ignored supabase/functions/.env.
+const fnEnv = new URL("../supabase/functions/.env", import.meta.url);
+if (existsSync(fnEnv)) {
+  const secret = readFileSync(fnEnv, "utf8").match(/^REMINDERS_CRON_SECRET=(.+)$/m)?.[1]?.trim();
+  if (secret) {
+    const secrets = {
+      reminders_function_url: "http://supabase_kong_varroavarsel:8000/functions/v1/send-reminders",
+      reminders_cron_secret: secret,
+    };
+    for (const [name, value] of Object.entries(secrets)) {
+      const { rows } = await db.query("select id from vault.secrets where name = $1", [name]);
+      if (rows.length) await db.query("select vault.update_secret($1, $2)", [rows[0].id, value]);
+      else await db.query("select vault.create_secret($1, $2)", [value, name]);
+    }
+    console.log("Vault secrets for the local reminder job are set.");
+  }
+}
 
 const { rows: status } = await db.query("select * from public.public_cell_status(28)");
 const name = Object.fromEntries(Object.entries(cells).map(([p, s]) => [[...s][0], p]));

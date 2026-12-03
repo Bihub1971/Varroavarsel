@@ -13,6 +13,7 @@ import {
 import type { Apiary, CellStatus, CountMethod, PublicCell, Threshold } from "../lib/types";
 import CountChart from "../components/CountChart";
 import AreaHexes from "../components/AreaHexes";
+import ReminderSettings from "../components/ReminderSettings";
 import { t } from "../i18n";
 
 type ApiaryRow = Pick<Apiary, "id" | "name" | "h3_cell" | "country">;
@@ -243,6 +244,8 @@ export default function MySidePage() {
           </details>
         </>
       )}
+
+      <ReminderSettings />
     </div>
   );
 }

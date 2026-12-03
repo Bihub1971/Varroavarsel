@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import type { CellStatus, CountMethod, Threshold } from "./types";
 
-export const PRIVACY_POLICY_VERSION = "2026-12-03";
+export const PRIVACY_POLICY_VERSION = "2026-12-03.2";
 
 // Checked for colour vision deficiency (dataviz validator: all pairs ΔE >= 10.7 deutan/protan,
 // lightness band and chroma pass). Status is always also given in text (legend, popups).

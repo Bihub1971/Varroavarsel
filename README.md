@@ -97,3 +97,17 @@ node scripts/seed-local-demo.mjs --remove  # fjern demodata og tilbakestill dato
 
 Skriptet kjører bare mot den lokale Supabase-stakken. Datoen ligger i `private.dev_clock`, som er tom i produksjon.
 Testbrukerne (`demo1@example.test` … `demo5@example.test`) logger inn med magisk lenke via Mailpit (http://127.0.0.1:54324).
+
+## E-postpåminnelser i skyen (fase 2)
+
+Gjøres én gang per miljø, etter `supabase db push` og `supabase functions deploy send-reminders`:
+
+1. Supabase secrets (Dashboard → Edge Functions → Secrets, eller `supabase secrets set`):
+   `BREVO_API_KEY`, `REMINDERS_CRON_SECRET` (lang tilfeldig streng), `REMINDERS_SENDER_EMAIL` (verifisert
+   avsender i Brevo) og `SITE_URL=https://varroavarsel.org`.
+2. Vault (SQL Editor), med samme hemmelighet som over:
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1/send-reminders', 'reminders_function_url');
+   select vault.create_secret('<REMINDERS_CRON_SECRET>', 'reminders_cron_secret');
+   ```
+3. Kjør `npm run test:prod` (skrivebeskyttet sjekk av at testdatoen er av i skyen).

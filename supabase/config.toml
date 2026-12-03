@@ -435,3 +435,10 @@ entrypoint = "./functions/save-apiary/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/save-apiary/*.html" ]
+
+[functions.send-reminders]
+enabled = true
+# Called by pg_cron with a shared secret (checked in the function), not with a user JWT.
+verify_jwt = false
+import_map = "./functions/send-reminders/deno.json"
+entrypoint = "./functions/send-reminders/index.ts"

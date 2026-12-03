@@ -269,6 +269,30 @@ export const nb = {
     },
   },
 
+  reminders: {
+    title: "E-postpåminnelser",
+    body:
+      "Få en påminnelse på e-post om å telle naturlig nedfall 3 uker etter at en behandling er avsluttet, " +
+      "og deretter hver 3. uke ut oktober. Påminnelsen gjelder bigårder der du har registrert en avsluttet behandling.",
+    consent:
+      "Jeg samtykker til at Varroavarsel bruker e-postadressen min til å sende slike påminnelser. " +
+      "E-posten sendes via Brevo (Sendinblue SAS, EU). Jeg kan når som helst melde meg av.",
+    on: "Påminnelser er slått på.",
+    since: (date: string) => `Slått på ${date}.`,
+    turnOn: "Slå på påminnelser",
+    turnOff: "Slå av påminnelser",
+    saveError: "Kunne ikke lagre innstillingen. Prøv igjen.",
+  },
+
+  unsubscribe: {
+    title: "Meld av påminnelser",
+    body: "Trykk på knappen for å slutte å få e-postpåminnelser om varroatelling.",
+    confirm: "Meld meg av",
+    done: "Du er meldt av. Du får ingen flere påminnelser. Du kan slå dem på igjen på Min side.",
+    invalid: "Lenken er ugyldig.",
+    error: "Noe gikk galt. Prøv igjen senere.",
+  },
+
   periods: {
     autumn: "høsttap",
     winter: "vintertap",
@@ -386,6 +410,23 @@ export const nb = {
       "farge, vises den verste. Nedfall etter behandling brukes ikke i fargene.",
     table: { method: "Metode", months: "Måneder", greenBelow: "Grønn under", redAbove: "Rød over" },
     tableNote: "Grensene er foreløpige og vil bli justert. Utenfor disse månedene gir ikke metoden farge.",
+    reinvasionTitle: "Reinvasjon (⚠)",
+    reinvasion:
+      "En bigård har tegn på reinvasjon når det etter siste avsluttede behandling finnes minst to tellinger av " +
+      "naturlig nedfall, og den siste er minst dobbelt så høy som den første og over grønn grense. En rute får ⚠ " +
+      "når dette gjelder bigårder hos minst 2 ulike birøktere i ruta, og den siste tellingen er fra de siste 4 ukene.",
+    lossTitle: "Tapskartet",
+    loss:
+      "Høsttap meldes inn 1. oktober–31. desember og vintertap 1. mars–31. mai. Tapskartet vises først når " +
+      "innmeldingen er stengt (høsttap fra 1. januar, vintertap fra 1. juni). Tap i prosent er tapte bifolk delt på " +
+      "alle innmeldte bifolk i ruta; sammenslåtte bifolk regnes ikke som tap. Under 10 % er grønn, 10–20 % oransje " +
+      "og over 20 % rød (foreløpige grenser). Vi viser også andel innmeldinger med mistenkt varroa/virus, " +
+      "avrundet til nærmeste 10 %. Også her kreves minst 3 ulike birøktere per rute.",
+    remindersTitle: "E-postpåminnelser",
+    reminders:
+      "Slår du på påminnelser på Min side, får du en e-post om å telle naturlig nedfall 3 uker etter at en " +
+      "behandling er avsluttet, og deretter hver 3. uke ut oktober. Du får ingen påminnelse mens en behandling " +
+      "pågår, eller hvis du allerede har talt. Hver e-post har en lenke for å melde seg av.",
     privacyTitle: "Personvern",
     version: (v: string) => `Versjon ${v}`,
     storedTitle: "Hva vi lagrer",
@@ -393,6 +434,8 @@ export const nb = {
       "E-postadressen din, for innlogging med engangslenke.",
       "Bigårdenes posisjon, navn og antall bifolk.",
       "Tellinger, behandlinger og notater du melder inn.",
+      "Høst- og vintertap du melder inn, med tegn og mistenkte årsaker.",
+      "Om du vil ha e-postpåminnelser, når du slo dem på, og hvilke påminnelser som er sendt (bigård og dato).",
       "Tidspunktet da du godtok denne personvernerklæringen.",
     ],
     visibleTitle: "Hvem som ser hva",
@@ -401,11 +444,15 @@ export const nb = {
       "Offentlig vises bare ruter på ca. 6 km med farge, «3+», «5+» eller «10+» birøktere og dato for siste " +
         "telling. Ingen navn, e-postadresser eller bigårder vises noe sted.",
       "En rute vises bare når minst 3 ulike birøktere har meldt inn. Ellers forblir den grå.",
+      "Tapskartet viser per rute bare tap i prosent, «3+», «5+» eller «10+» birøktere og andel innmeldinger med " +
+        "mistenkt varroa/virus (avrundet), også her med minst 3 birøktere, og først etter at innmeldingen er stengt.",
       "Vi bruker ikke analyseverktøy, sporing eller annonser.",
     ],
     whereTitle: "Hvor dataene lagres",
     where:
-      "Dataene lagres hos Supabase i EU (Irland). Bakgrunnskartet hentes fra OpenFreeMap, som da ser " +
+      "Dataene lagres hos Supabase i EU (Irland). E-post (innloggingslenker og påminnelser) sendes via Brevo " +
+      "(Sendinblue SAS, Frankrike), som behandler e-postadressen din og innholdet i e-posten på våre vegne. " +
+      "Påminnelser inneholder navnet du har gitt bigården. Bakgrunnskartet hentes fra OpenFreeMap, som da ser " +
       "IP-adressen din, slik alle kartfliser krever.",
     rightsTitle: "Dine rettigheter",
     rights:
@@ -415,7 +462,7 @@ export const nb = {
     deleteTitle: "Slett konto",
     deleteLoginFirst: "Logg inn for å slette kontoen din og alle data.",
     deleteWarningPrefix:
-      "Sletter kontoen din, alle bigårder, tellinger, behandlinger, tapstall og samtykket ditt for godt. Dette kan " +
+      "Sletter kontoen din, alle bigårder, tellinger, behandlinger, tapstall, påminnelser og samtykkene dine for godt. Dette kan " +
       "ikke angres. Skriv ",
     deleteWarningSuffix: " for å bekrefte.",
     deleteWord: "SLETT",

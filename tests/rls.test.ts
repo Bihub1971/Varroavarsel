@@ -44,7 +44,7 @@ afterAll(async () => {
 });
 
 describe("anonymous visitor", () => {
-  const tables = ["apiaries", "treatments", "mite_counts", "colony_losses", "consents"];
+  const tables = ["apiaries", "treatments", "mite_counts", "colony_losses", "consents", "reminder_settings", "reminder_log"];
 
   for (const table of tables) {
     it(`cannot read ${table}`, async () => {

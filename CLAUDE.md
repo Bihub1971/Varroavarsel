@@ -99,7 +99,11 @@ create table thresholds (
 
 - Tap i prosent = (lost_dead_or_empty + lost_queen_problems + lost_natural_disaster) / colonies_start.
   Sammenslåtte bifolk er ikke tap, men colonies_start for vinter er antall etter sammenslåing.
-- Skjemaet åpner for høsttap 1. oktober–31. desember og for vintertap 1. mars–31. mai.
+- Skjemaet åpner for høsttap 1. oktober–31. desember og for vintertap 1. mars–31. mai. Utenfor vinduet avviser
+  databasen nye innmeldinger og endringer (trigger, hint `loss_period_closed`); sletting er alltid lov.
+- Fase 2 la også til: `loss_thresholds` (tapsgrenser per land), `reminder_settings` (opt-in, samtykketidspunkt
+  satt av databasen, tilfeldig `unsubscribe_token`), `reminder_log` (sendte påminnelser, bare service_role) og
+  `private.dev_clock` (testdato, se Arbeidsmåte). «I dag» er alltid `private.today()` (norsk dato).
 ### Row Level Security (skal stå i første migrasjon)
 
 ```sql
@@ -199,7 +203,20 @@ avsluttet (høsttap fra 1. januar, vintertap fra 1. juni), slik at tidlige innme
 Fargeskala for tap: under 10 % grønn, 10–20 % oransje, over 20 % rød (foreløpig).
 
 Reinvasjonsflagg for én bigård: etter `ended_on` for siste behandling finnes minst to `natural_drop`-tellinger
-der den siste er minst dobbelt så høy som den første og over grønn grense.
+der den siste er minst dobbelt så høy som den første og over grønn grense. Cellen flagges når flaggede bigårder
+tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker). Oktober har egne grenser for
+`natural_drop` (som august–september). `treatment_drop` vises bare på Min side med Norbis-tolkning
+(< 250 lavt, 250–1000 moderat, > 1000 endre strategi) og brukes aldri i trafikklyset.
+
+### E-postpåminnelser
+- Opt-in med eget samtykke på Min side. Plan per bigård: 3 uker etter siste avsluttede behandling, deretter hver
+  3. uke til og med 31. oktober. Ikke mens en behandling pågår, og ikke hvis bigården er talt fra 3 dager før.
+- pg_cron kjører `private.run_send_reminders()` kl. 06 UTC, som kaller Edge Function `send-reminders` med en delt
+  hemmelighet. URL og hemmelighet ligger i Vault (`reminders_function_url`, `reminders_cron_secret`).
+- `send-reminders` sender via Brevo HTTP API (Edge Functions kan ikke bruke SMTP-porter). Supabase secrets:
+  `BREVO_API_KEY`, `REMINDERS_CRON_SECRET`, `REMINDERS_SENDER_EMAIL`, `SITE_URL`. Aldri i koden eller repoet.
+  Lokalt brukes Mailpit (`supabase/functions/.env`, git-ignorert); uten nøkkel blir det tørrkjøring.
+- Avmelding: lenke til `/avmeld?token=…` (krever et klikk) og `List-Unsubscribe`-header.
 
 ## Språk og land
 
@@ -230,7 +247,7 @@ der den siste er minst dobbelt så høy som den første og over grønn grense.
 
 **Fase 1 (bygg nå):** datamodell + RLS, auth, bigård, innmelding, `public_cell_status`, kartside, om/personvern.
 **Fase 2:** innmelding av høst- og vintertap med eget tapskart per sesong, påminnelser på e-post (Edge Function + cron) 3 uker etter behandling og hver 3. uke ut oktober,
-reinvasjonsflagg, min side med graf.
+reinvasjonsflagg, min side med graf. Bygget på grenen `fase-2` (2026-12-03), ikke lansert ennå.
 **Senere (Danmark):** dansk språkfil, danske terskler og dansk domene. Forberedt, se «Språk og land».
 **Fase 3:** API for journalsystemer (f.eks. Bihub) med API-nøkkel per bruker, anonymisert CSV-eksport for forskere
 (kun celle, måned, metode, verdi, og tap per celle og sesong). Eksporten kobler middtellinger i aug–okt

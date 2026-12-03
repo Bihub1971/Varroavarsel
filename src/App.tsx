@@ -11,6 +11,7 @@ const ApiariesPage = lazy(() => import("./pages/ApiariesPage"));
 const ReportPage = lazy(() => import("./pages/ReportPage"));
 const LossesPage = lazy(() => import("./pages/LossesPage"));
 const MySidePage = lazy(() => import("./pages/MySidePage"));
+const UnsubscribePage = lazy(() => import("./pages/UnsubscribePage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -62,6 +63,7 @@ export default function App() {
             </RequireAuth>
           }
         />
+        <Route path="avmeld" element={<UnsubscribePage />} />
         <Route path="om" element={<AboutPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

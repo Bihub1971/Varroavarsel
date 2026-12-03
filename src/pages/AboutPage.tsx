@@ -128,6 +128,12 @@ export default function AboutPage() {
             <p className="mt-1 text-xs text-stone-600">{t.about.tableNote}</p>
           </div>
         )}
+        <h3 className="mt-4 font-semibold">{t.about.reinvasionTitle}</h3>
+        <p>{t.about.reinvasion}</p>
+        <h3 className="mt-4 font-semibold">{t.about.lossTitle}</h3>
+        <p>{t.about.loss}</p>
+        <h3 className="mt-4 font-semibold">{t.about.remindersTitle}</h3>
+        <p>{t.about.reminders}</p>
       </section>
 
       <section id="personvern">
