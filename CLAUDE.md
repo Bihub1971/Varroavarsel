@@ -148,6 +148,9 @@ Regler:
 - Ikke bruk vanlige views mot tabellene for offentlige data (de omgår RLS). Hvis view trengs: `with (security_invoker = true)`.
 - `service_role`-nøkkelen brukes bare i Edge Functions og aldri i frontend eller repo. Bruk `.env` og `.gitignore`.
 - Kjør Supabase Security Advisor etter hver migrasjon og rett alle advarsler.
+- Testdato (`private.dev_clock`, brukt av `scripts/seed-local-demo.mjs`) virker bare når en superbruker har satt
+  `varroavarsel.dev_clock_allowed = on` på databasenivå, noe som bare er mulig lokalt. Kjør `npm run test:prod`
+  (skrivebeskyttet) etter hver `db push`; den feiler hvis testdatoen er aktiv eller har innhold i skyen.
 - Test (obligatorisk): med anon-nøkkel gir `select` mot hver tabell 0 rader eller feil; med bruker A er bruker
   B sine bigårder usynlige; insert med fremmed `apiary_id` avvises.
 

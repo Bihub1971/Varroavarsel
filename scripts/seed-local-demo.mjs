@@ -28,6 +28,24 @@ for (const key of ["API_URL", "DB_URL"]) {
   if (host !== "127.0.0.1" && host !== "localhost") throw new Error(`Refusing non-local ${key}: ${host}`);
 }
 
+// The demo clock only works when this database-wide setting exists. Only a superuser can set it,
+// which is only possible locally (supabase_admin with the local stack's default password).
+async function setDevClockAllowed(on) {
+  const url = new URL(env.DB_URL);
+  url.username = "supabase_admin";
+  const su = new pg.Client({ connectionString: url.toString() });
+  await su.connect();
+  try {
+    await su.query(
+      on
+        ? "alter database postgres set varroavarsel.dev_clock_allowed = 'on'"
+        : "alter database postgres reset varroavarsel.dev_clock_allowed",
+    );
+  } finally {
+    await su.end();
+  }
+}
+
 const admin = createClient(env.API_URL, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const db = new pg.Client({ connectionString: env.DB_URL });
 await db.connect();
@@ -38,6 +56,7 @@ for (const { id } of old) await admin.auth.admin.deleteUser(id);
 await db.query("delete from private.dev_clock");
 
 if (process.argv.includes("--remove")) {
+  await setDevClockAllowed(false);
   console.log(`Removed ${old.length} demo users and reset the clock.`);
   await db.end();
   process.exit(0);
@@ -128,6 +147,7 @@ for (const [place, set] of Object.entries(cells)) {
   if (set.size !== 1) throw new Error(`${place}: apiaries ended up in ${set.size} cells, adjust offsets`);
 }
 
+await setDevClockAllowed(true);
 await db.query("insert into private.dev_clock (today) values ($1)", [DEMO_DATE]);
 
 const { rows: status } = await db.query("select * from public.public_cell_status(28)");

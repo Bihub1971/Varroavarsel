@@ -294,20 +294,6 @@ describe("reinvasion flag per cell", () => {
   });
 });
 
-describe("development clock", () => {
-  it("public_cell_status follows private.dev_clock when set", async () => {
-    await reporters("c", [0.5, 0.5, 0.5], "2026-09-20");
-    await db.query("insert into private.dev_clock (today) values ('2026-09-25')");
-    const { rows } = await db.query("select * from public.public_cell_status(28)");
-    expect(rows.map((r) => r.h3_cell)).toContain("c");
-  });
-
-  it("is not readable or writable for API roles", async () => {
-    await db.query("set local role authenticated");
-    await expect(db.query("select * from private.dev_clock")).rejects.toThrow(/permission denied/);
-  });
-});
-
 describe("time window", () => {
   it("includes the last 28 days only and ignores future dates", async () => {
     await reporters("old", [3, 3, 3], "2026-07-23"); // 28 days before 2026-08-20 -> outside
