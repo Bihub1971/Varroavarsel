@@ -32,6 +32,7 @@ export default function Layout() {
             <NavLink to="/" end className={linkClass} onClick={close}>{t.nav.map}</NavLink>
             <NavLink to="/meld-inn" className={linkClass} onClick={close}>{t.nav.report}</NavLink>
             <NavLink to="/meld-inn-tap" className={linkClass} onClick={close}>{t.nav.losses}</NavLink>
+            <NavLink to="/min-side" className={linkClass} onClick={close}>{t.nav.mySide}</NavLink>
             <NavLink to="/mine-bigarder" className={linkClass} onClick={close}>{t.nav.apiaries}</NavLink>
             <NavLink to="/om" className={linkClass} onClick={close}>{t.nav.about}</NavLink>
             {session ? (

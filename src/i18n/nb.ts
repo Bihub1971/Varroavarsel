@@ -36,6 +36,7 @@ export const nb = {
     report: "Meld inn telling",
     losses: "Meld inn tap",
     apiaries: "Mine bigårder",
+    mySide: "Min side",
     about: "Om og personvern",
     login: "Logg inn",
     logout: "Logg ut",
@@ -213,6 +214,57 @@ export const nb = {
     endBeforeStart: "Sluttdato for behandling kan ikke være før startdato.",
     saveError: "Kunne ikke lagre tellingen. Prøv igjen.",
     treatmentError: "Tellingen er lagret, men behandlingen kunne ikke lagres.",
+  },
+
+  mySide: {
+    title: "Min side",
+    intro: "Her ser du dine egne tellinger. Ingen andre kan se dem.",
+    apiary: "Bigård",
+    noCounts: "Ingen tellinger for denne bigården ennå.",
+    reportCount: "Meld inn telling",
+    area: {
+      title: "Ditt område",
+      help: "Din rute (markert) og de 6 naborutene på det offentlige kartet, siste 4 uker.",
+      own: "Din rute",
+      neighbours: "Naborutene",
+      neighbourSummary: (parts: string[]) => parts.join(", "),
+      count: (n: number, label: string) => `${n} ${label.toLowerCase()}`,
+      reinvasionNearby: "Tegn på reinvasjon i området",
+    },
+    reinvasion: {
+      title: "Stigende nedfall etter behandling",
+      body: (ended: string, first: string, firstValue: string, latest: string, latestValue: string) =>
+        `Behandlingen ble avsluttet ${ended}. Nedfallet har steget fra ${firstValue} (${first}) til ${latestValue} (${latest}) ` +
+        "midd per døgn. Det kan bety at midd kommer inn fra nabobigårder eller ville bifolk. Tell igjen om 1–2 uker.",
+    },
+    chart: {
+      title: (method: string, unit: string) => `${method} (${unit})`,
+      zones: "Bakgrunnen viser grensene for hver måned: grønn, oransje og rød sone.",
+      treatment: "Behandling",
+      ongoing: "pågår",
+      ariaLabel: (method: string) => `Graf over ${method.toLowerCase()} over tid`,
+      tooltip: (date: string, value: string, unit: string) => `${date}: ${value} ${unit}`,
+    },
+    table: {
+      title: "Alle tellinger",
+      date: "Dato",
+      method: "Metode",
+      value: "Verdi",
+    },
+    treatmentsTitle: "Behandlinger",
+    treatmentPeriod: (method: string, from: string, to: string | null) =>
+      to ? `${method}: ${from} – ${to}` : `${method}: fra ${from} (pågår)`,
+    treatmentDrop: {
+      title: "Nedfall etter behandling",
+      help:
+        "Tolkning etter Norbis av totalt nedfall etter oksalsyrebehandling. Brukes ikke i trafikklyset på kartet.",
+      levels: {
+        low: "Under 250 midd: lavt angrep.",
+        medium: "Mellom 250 og 1000 midd: følg med på nedfallet videre.",
+        high: "Over 1000 midd: behandlingene har ikke vært tilstrekkelige, og strategien bør endres.",
+      },
+      value: (n: string, date: string) => `${n} midd (${date})`,
+    },
   },
 
   periods: {

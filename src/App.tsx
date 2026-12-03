@@ -10,6 +10,7 @@ const LoginPage = lazy(() => import("./pages/LoginPage"));
 const ApiariesPage = lazy(() => import("./pages/ApiariesPage"));
 const ReportPage = lazy(() => import("./pages/ReportPage"));
 const LossesPage = lazy(() => import("./pages/LossesPage"));
+const MySidePage = lazy(() => import("./pages/MySidePage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -50,6 +51,14 @@ export default function App() {
           element={
             <RequireAuth>
               <LossesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="min-side"
+          element={
+            <RequireAuth>
+              <MySidePage />
             </RequireAuth>
           }
         />
