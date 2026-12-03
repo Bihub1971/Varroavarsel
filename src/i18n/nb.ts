@@ -69,7 +69,7 @@ export const nb = {
   methods: {
     natural_drop: {
       label: "Naturlig nedfall",
-      unit: "midd per døgn",
+      unit: "midd/døgn",
       help:
         "Legg et nedfallsbrett (gjerne med matolje eller vaselin) under nettingbunnen i 3–7 døgn. " +
         "Tell middene og del på antall døgn.",
@@ -235,7 +235,7 @@ export const nb = {
       title: "Stigende nedfall etter behandling",
       body: (ended: string, first: string, firstValue: string, latest: string, latestValue: string) =>
         `Behandlingen ble avsluttet ${ended}. Nedfallet har steget fra ${firstValue} (${first}) til ${latestValue} (${latest}) ` +
-        "midd per døgn. Det kan bety at midd kommer inn fra nabobigårder eller ville bifolk. Tell igjen om 1–2 uker.",
+        "midd/døgn. Det kan bety at midd kommer inn fra nabobigårder eller ville bifolk. Tell igjen om 1–2 uker.",
     },
     chart: {
       title: (method: string, unit: string) => `${method} (${unit})`,
@@ -260,7 +260,9 @@ export const nb = {
         "Tolkning etter Norbis av totalt nedfall etter oksalsyrebehandling. Brukes ikke i trafikklyset på kartet.",
       levels: {
         low: "Under 250 midd: lavt angrep.",
-        medium: "Mellom 250 og 1000 midd: følg med på nedfallet videre.",
+        medium:
+          "250–1000 midd: Moderat angrep. Over 500 midd kan bety at behandlingen ikke har virket godt nok, " +
+          "særlig hvis det fortsatt var forseglet yngel i bifolket. Vurder strategien.",
         high: "Over 1000 midd: behandlingene har ikke vært tilstrekkelige, og strategien bør endres.",
       },
       value: (n: string, date: string) => `${n} midd (${date})`,
