@@ -358,7 +358,8 @@ export const nb = {
     },
     dysentery: {
       label: "Avføring på rammer og kube",
-      help: "Brune flekker inne i kuben. Kan tyde på diaré, nosema eller dårlig vinterfôr.",
+      help:
+        "Kan skyldes dårlig vinterfôr, lang tid uten renselsesflukt eller nosema. Nosema kan bare påvises i mikroskop.",
     },
     mites_on_bottom: {
       label: "Mange midd på bunnbrettet",
@@ -373,7 +374,7 @@ export const nb = {
   lossCauses: {
     varroa_virus: { label: "Varroa/virus", help: "Høyt middtrykk, krøplingvinger eller tom kube." },
     starvation: { label: "Sult", help: "Lite fôr, bier med hodet ned i cellene." },
-    nosema: { label: "Nosema", help: "Diaré og svekkede bier." },
+    nosema: { label: "Nosema", help: "Påvist i mikroskop, eller sterk mistanke." },
     queen: { label: "Dronningproblemer", help: "Dronningløs, dronelegger eller dårlig dronning." },
     robbing: { label: "Røving", help: "Fôret er røvet av andre bier eller veps." },
     weather: { label: "Vær og klima", help: "Lang vinter, kulde, fukt eller vind." },

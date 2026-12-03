@@ -15,6 +15,12 @@ describe("loss helpers", () => {
     expect(lossPct(c(0))).toBeNull();
   });
 
+  it("never counts merged colonies as losses", () => {
+    expect(lossPct(c(10, 2, 0, 0, 0))).toBe(20);
+    expect(lossPct(c(10, 2, 0, 0, 5))).toBe(20); // merging changes neither numerator nor denominator
+    expect(lossPct(c(10, 0, 0, 0, 4))).toBe(0);
+  });
+
   it("validates counts like the database", () => {
     expect(countsValid(c(5, 2, 1, 0, 2))).toBe(true);
     expect(countsValid(c(5, 2, 1, 0, 3))).toBe(false);
