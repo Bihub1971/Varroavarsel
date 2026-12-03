@@ -10,12 +10,16 @@ type Props = { compactHint?: string; mode?: "mites" | "losses"; showReinvasion?:
 
 export default function Legend({ compactHint, mode = "mites", showReinvasion = false }: Props) {
   const labels = mode === "losses" ? t.lossMap.statusLabels : t.status.labels;
-  // Collapsed by default on phones so the map stays visible.
-  const [open, setOpen] = useState(() => window.matchMedia("(min-width: 640px)").matches);
+  // Collapsed to a button by default on narrow or low screens so the map stays visible.
+  const [open, setOpen] = useState(() => window.matchMedia("(min-width: 640px) and (min-height: 600px)").matches);
   return (
-    <div className="pointer-events-auto rounded-lg bg-white/95 p-3 text-sm shadow-md">
+    <div
+      className={`pointer-events-auto max-h-full overflow-y-auto rounded-lg bg-white/95 text-sm shadow-md ${
+        open ? "w-full p-3" : "px-3 py-2"
+      }`}
+    >
       <button
-        className="flex w-full items-center justify-between font-semibold"
+        className="flex w-full items-center justify-between gap-3 font-semibold"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >

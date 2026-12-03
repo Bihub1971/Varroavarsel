@@ -182,6 +182,8 @@ export default function MapPage() {
       const water = map
         .getStyle()
         .layers.find((l) => l.type === "fill" && "source-layer" in l && l["source-layer"] === "water")?.id;
+      // Coloured cells go below the basemap's labels so place names stay readable.
+      const firstSymbol = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
       map.addSource("grid", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer(
         {
@@ -210,7 +212,7 @@ export default function MapPage() {
           "fill-color": STATUS_FILL,
           "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.9, 10, 0.75],
         },
-      });
+      }, firstSymbol);
       map.addLayer({
         id: "cells-line",
         type: "line",
@@ -221,7 +223,7 @@ export default function MapPage() {
           "line-opacity": 0.75,
           "line-width": ["interpolate", ["linear"], ["zoom"], DOT_MAX_ZOOM - 1, 0.6, 9, 1.4, 11, 2],
         },
-      });
+      }, firstSymbol);
       // Zoomed out: a dot per coloured cell (with a dark ring) so no cell disappears.
       map.addSource("cell-centers", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({
@@ -237,7 +239,7 @@ export default function MapPage() {
           "circle-opacity": ["interpolate", ["linear"], ["zoom"], DOT_MAX_ZOOM - 0.6, 1, DOT_MAX_ZOOM, 0],
           "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], DOT_MAX_ZOOM - 0.6, 1, DOT_MAX_ZOOM, 0],
         },
-      });
+      }, firstSymbol);
       map.addImage("reinvasion", warningIcon(), { pixelRatio: 2 });
       map.addSource("reinvasion", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({
@@ -248,6 +250,7 @@ export default function MapPage() {
           "icon-image": "reinvasion",
           "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 9, 1],
           "icon-allow-overlap": true,
+          "icon-ignore-placement": true, // never hides place names
           // Beside the dot when zoomed out (so the colour stays visible), centred in the cell when zoomed in.
           "icon-offset": ["interpolate", ["linear"], ["zoom"], DOT_MAX_ZOOM - 1, ["literal", [14, -14]], DOT_MAX_ZOOM, ["literal", [0, 0]]],
         },
@@ -319,7 +322,7 @@ export default function MapPage() {
   };
 
   return (
-    <div className="relative h-full min-h-[400px]">
+    <div className="relative h-full min-h-0">
       {/* Inline style: maplibre-gl.css sets position: relative on the map container. */}
       <div ref={container} style={{ position: "absolute", inset: 0 }} aria-label={t.map.ariaLabel} />
       <div className="absolute left-2 top-2 z-10 max-w-[70%] rounded-lg bg-white/95 p-2 text-sm shadow-md">
@@ -347,7 +350,8 @@ export default function MapPage() {
           </p>
         )}
       </div>
-      <div className="pointer-events-none absolute bottom-6 left-2 right-2 sm:right-auto sm:max-w-xs">
+      {/* Between the layer selector and the attribution; the legend scrolls inside if it is too tall. */}
+      <div className="pointer-events-none absolute bottom-9 left-2 right-2 top-32 flex flex-col items-start justify-end sm:right-auto sm:w-80">
         <Legend
           mode={mode.kind}
           showReinvasion={mode.kind === "mites" && !!cells?.some((c) => "reinvasion_flag" in c && c.reinvasion_flag)}
