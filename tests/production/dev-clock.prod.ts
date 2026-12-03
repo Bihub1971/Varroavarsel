@@ -43,12 +43,12 @@ describe(`development clock on ${remote ? "the cloud project" : "the LOCAL stack
     expect(rows[0].n).toBe(0);
   });
 
-  it("uses the real date (Europe/Oslo)", () => {
+  // The read-only role may not execute private.today() (no API role may), so check the deployed definition.
+  it("only reads the clock behind the guard in private.today()", () => {
     const [{ exists }] = query<{ exists: boolean }>("select to_regprocedure('private.today()') is not null as exists");
     if (!exists) return;
-    const rows = query<{ ok: boolean }>(
-      "select private.today() = (now() at time zone 'Europe/Oslo')::date as ok",
-    );
-    expect(rows[0].ok).toBe(true);
+    const [{ src }] = query<{ src: string }>("select prosrc as src from pg_catalog.pg_proc where oid = 'private.today()'::regprocedure");
+    expect(src).toMatch(/if private\.dev_clock_allowed\(\) then\s+select c\.today into fixed from private\.dev_clock c;/);
+    expect(src).toContain("(now() at time zone 'Europe/Oslo')::date");
   });
 });
