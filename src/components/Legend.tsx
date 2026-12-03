@@ -6,7 +6,8 @@ import type { CellStatus } from "../lib/types";
 
 const ORDER: CellStatus[] = ["green", "orange", "red", "insufficient"];
 
-export default function Legend({ compactHint }: { compactHint?: string }) {
+export default function Legend({ compactHint, mode = "mites" }: { compactHint?: string; mode?: "mites" | "losses" }) {
+  const labels = mode === "losses" ? t.lossMap.statusLabels : t.status.labels;
   // Collapsed by default on phones so the map stays visible.
   const [open, setOpen] = useState(() => window.matchMedia("(min-width: 640px)").matches);
   return (
@@ -24,12 +25,12 @@ export default function Legend({ compactHint }: { compactHint?: string }) {
             {ORDER.map((s) => (
               <li key={s} className="flex items-center gap-2">
                 <span className="inline-block h-3 w-3 rounded-sm" style={{ background: STATUS_COLORS[s] }} />
-                {t.status.labels[s]}
+                {labels[s]}
               </li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-stone-600">
-            {t.legend.summary}{" "}
+            {mode === "losses" ? t.lossMap.summary : t.legend.summary}{" "}
             <Link to="/om" className="text-honey-700 underline">{t.common.readMore}</Link>
           </p>
           {compactHint && <p className="mt-1 text-xs text-stone-500">{compactHint}</p>}

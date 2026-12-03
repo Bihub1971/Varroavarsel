@@ -38,3 +38,37 @@ export type Threshold = {
   green_below: number;
   red_above: number;
 };
+
+export type LossSign =
+  | "dead_bees_head_in_cells"
+  | "empty_hive_few_bees"
+  | "deformed_wings"
+  | "dysentery"
+  | "mites_on_bottom"
+  | "stores_left";
+
+export type LossCause = "varroa_virus" | "starvation" | "nosema" | "queen" | "robbing" | "weather" | "unknown" | "other";
+
+export type ColonyLoss = {
+  id: string;
+  apiary_id: string;
+  season: string;
+  period: "autumn" | "winter";
+  colonies_start: number;
+  colonies_wintered_as_nucs: number;
+  lost_dead_or_empty: number;
+  lost_queen_problems: number;
+  lost_natural_disaster: number;
+  merged: number;
+  suspected_causes: LossCause[];
+  signs: LossSign[];
+  note: string | null;
+};
+
+export type PublicLossCell = {
+  h3_cell: string;
+  status: "green" | "orange" | "red";
+  loss_pct: number;
+  reporters: "3+" | "5+" | "10+";
+  varroa_share_pct: number;
+};

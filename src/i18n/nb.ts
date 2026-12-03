@@ -4,7 +4,7 @@
 // requires exactly the same keys) and register it in ./index.ts.
 // Keep keys in English; only values are translated.
 
-import type { CellStatus, CountMethod, TreatmentMethod } from "../lib/types";
+import type { CellStatus, CountMethod, LossCause, LossSign, TreatmentMethod } from "../lib/types";
 
 type MethodText = { label: string; unit: string; help: string };
 
@@ -34,6 +34,7 @@ export const nb = {
   nav: {
     map: "Kart",
     report: "Meld inn telling",
+    losses: "Meld inn tap",
     apiaries: "Mine bigårder",
     about: "Om og personvern",
     login: "Logg inn",
@@ -208,6 +209,110 @@ export const nb = {
     endBeforeStart: "Sluttdato for behandling kan ikke være før startdato.",
     saveError: "Kunne ikke lagre tellingen. Prøv igjen.",
     treatmentError: "Tellingen er lagret, men behandlingen kunne ikke lagres.",
+  },
+
+  periods: {
+    autumn: "høsttap",
+    winter: "vintertap",
+    autumnTitle: "Høsttap",
+    winterTitle: "Vintertap",
+    label: (period: "autumn" | "winter", season: string) =>
+      `${period === "autumn" ? "Høsttap" : "Vintertap"} ${season}`,
+  },
+
+  losses: {
+    title: "Meld inn tap",
+    intro:
+      "Meld inn høst- og vintertap per bigård. Definisjonene følger COLOSS, slik at tallene kan sammenlignes med " +
+      "Norges Birøkterlags vintertapsundersøkelse.",
+    closed: (next: string, opens: string) => `Innmeldingen er stengt nå. Neste periode er ${next}, som åpner ${opens}.`,
+    windows: "Høsttap meldes inn 1. oktober–31. desember, vintertap 1. mars–31. mai.",
+    openUntil: (label: string, closes: string) => `${label} kan meldes inn til og med ${closes}.`,
+    existing: "Du har allerede meldt inn for denne bigården. Endringer lagres over den forrige.",
+    apiary: "Bigård",
+    coloniesStart: {
+      autumn: "Antall bifolk ved periodens start",
+      winter: "Antall bifolk ved innvintring",
+    },
+    coloniesStartHelp: {
+      autumn: "Etter avsluttet sommerbehandling eller trekk.",
+      winter: "Etter eventuelle sammenslåinger i høst.",
+    },
+    prefilled: "Forhåndsutfylt fra forrige innmelding. Rett hvis det ikke stemmer.",
+    nucs: "Hvorav innvintret som avleggere",
+    lostDead: "Døde bifolk eller tomme kuber",
+    lostQueen: "Dronningløse eller dronelegger som ikke kunne reddes",
+    lostDisaster: "Tapt ved naturskade",
+    lostDisasterHelp: "For eksempel storm, flom, brann, dyr eller hærverk.",
+    merged: "Slått sammen med andre bifolk",
+    mergedHelp: "Sammenslåtte bifolk telles ikke som tap.",
+    lossPct: (pct: string) => `Tap: ${pct} %`,
+    signsTitle: "Hva fant du i de døde kubene?",
+    causesTitle: "Hva tror du er årsaken?",
+    checkAll: "Kryss av alt som passer.",
+    note: "Notat (valgfritt, bare for deg)",
+    submit: "Lagre tap",
+    saved: "Takk! Tapene er lagret.",
+    tooMany: "Tapte og sammenslåtte bifolk kan ikke være flere enn antallet ved start.",
+    startPositive: "Antall bifolk ved start må være minst 1.",
+    saveError: "Kunne ikke lagre. Prøv igjen.",
+    periodClosed: "Innmeldingsperioden er stengt.",
+    deleted: "Innmeldingen er slettet.",
+    deleteReport: "Slett innmeldingen",
+  },
+
+  lossSigns: {
+    dead_bees_head_in_cells: {
+      label: "Døde bier med hodet ned i cellene",
+      help: "Typisk tegn på sult, ofte med lite eller ikke noe fôr nær bieklasen.",
+    },
+    empty_hive_few_bees: {
+      label: "Tom kube eller svært få bier",
+      help: "Bierne har forsvunnet. Vanlig ved høyt varroatrykk og virus.",
+    },
+    deformed_wings: {
+      label: "Krøplingvinger",
+      help: "Bier med skrumpne vinger. Tegn på deformert vingevirus, som spres av varroa.",
+    },
+    dysentery: {
+      label: "Avføring på rammer og kube",
+      help: "Brune flekker inne i kuben. Kan tyde på diaré, nosema eller dårlig vinterfôr.",
+    },
+    mites_on_bottom: {
+      label: "Mange midd på bunnbrettet",
+      help: "Mange døde midd på bunnen tyder på høyt middtrykk.",
+    },
+    stores_left: {
+      label: "Fôr igjen i kuben",
+      help: "Det var fôr igjen, så sult er mindre sannsynlig.",
+    },
+  } satisfies Record<LossSign, { label: string; help: string }>,
+
+  lossCauses: {
+    varroa_virus: { label: "Varroa/virus", help: "Høyt middtrykk, krøplingvinger eller tom kube." },
+    starvation: { label: "Sult", help: "Lite fôr, bier med hodet ned i cellene." },
+    nosema: { label: "Nosema", help: "Diaré og svekkede bier." },
+    queen: { label: "Dronningproblemer", help: "Dronningløs, dronelegger eller dårlig dronning." },
+    robbing: { label: "Røving", help: "Fôret er røvet av andre bier eller veps." },
+    weather: { label: "Vær og klima", help: "Lang vinter, kulde, fukt eller vind." },
+    unknown: { label: "Vet ikke", help: "Ingen tydelig årsak." },
+    other: { label: "Annet", help: "Beskriv gjerne i notatet." },
+  } satisfies Record<LossCause, { label: string; help: string }>,
+
+  lossMap: {
+    layerTitle: "Vis på kartet",
+    mites: "Varroa siste 4 uker",
+    notYet: (label: string, date: string) => `Tapskartet for ${label} vises fra ${date}.`,
+    statusLabels: {
+      green: "Under 10 % tap",
+      orange: "10–20 % tap",
+      red: "Over 20 % tap",
+      insufficient: "For få innmeldinger",
+    } satisfies Record<CellStatus, string>,
+    summary: "Tap i prosent av alle innmeldte bifolk i ruta. Vises bare når minst 3 birøktere har meldt inn.",
+    lossPct: (pct: string) => `Tap: ${pct} %`,
+    varroaShare: (pct: number) => `Andel innmeldinger med mistenkt varroa/virus: ${pct} %`,
+    insufficient: "Færre enn 3 birøktere har meldt inn tap i denne ruta for perioden.",
   },
 
   about: {

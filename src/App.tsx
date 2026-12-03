@@ -9,6 +9,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const ApiariesPage = lazy(() => import("./pages/ApiariesPage"));
 const ReportPage = lazy(() => import("./pages/ReportPage"));
+const LossesPage = lazy(() => import("./pages/LossesPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -41,6 +42,14 @@ export default function App() {
           element={
             <RequireAuth>
               <ReportPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="meld-inn-tap"
+          element={
+            <RequireAuth>
+              <LossesPage />
             </RequireAuth>
           }
         />

@@ -31,6 +31,7 @@ export default function Layout() {
           <nav className={`${open ? "block" : "hidden"} absolute inset-x-0 top-12 border-b border-stone-200 bg-white p-2 sm:static sm:flex sm:gap-1 sm:border-0 sm:p-0`}>
             <NavLink to="/" end className={linkClass} onClick={close}>{t.nav.map}</NavLink>
             <NavLink to="/meld-inn" className={linkClass} onClick={close}>{t.nav.report}</NavLink>
+            <NavLink to="/meld-inn-tap" className={linkClass} onClick={close}>{t.nav.losses}</NavLink>
             <NavLink to="/mine-bigarder" className={linkClass} onClick={close}>{t.nav.apiaries}</NavLink>
             <NavLink to="/om" className={linkClass} onClick={close}>{t.nav.about}</NavLink>
             {session ? (
