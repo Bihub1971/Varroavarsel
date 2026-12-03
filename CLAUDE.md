@@ -139,9 +139,12 @@ create index on mite_counts (apiary_id, counted_on);
 ```
 
 Regler:
-- Offentlige data går KUN gjennom `security definer`-funksjoner (`public_cell_status`, `public_cell_losses`) med
-  `set search_path = ''`, fullt kvalifiserte tabellnavn, og `revoke execute ... from public` +
-  `grant execute ... to anon, authenticated`. Funksjonene returnerer aldri rader under MIN_REPORTERS.
+- Offentlige data går KUN gjennom `security definer`-funksjoner med `set search_path = ''`, fullt kvalifiserte
+  tabellnavn, og `revoke execute ... from public` + `grant execute ... to anon, authenticated`. Funksjonene
+  returnerer aldri rader under MIN_REPORTERS.
+- `security definer`-funksjonene ligger i skjemaet `private` (ikke eksponert i API-et). API-endepunktene i `public`
+  (`public_cell_status`, senere `public_cell_losses`, `delete_my_account`) er tynne `security invoker`-innpakninger
+  som kaller dem. Da gir Security Advisor ingen advarsler, og anonyme kan ikke velge f.eks. dato selv.
 - Ikke bruk vanlige views mot tabellene for offentlige data (de omgår RLS). Hvis view trengs: `with (security_invoker = true)`.
 - `service_role`-nøkkelen brukes bare i Edge Functions og aldri i frontend eller repo. Bruk `.env` og `.gitignore`.
 - Kjør Supabase Security Advisor etter hver migrasjon og rett alle advarsler.

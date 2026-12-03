@@ -251,3 +251,34 @@ describe("performance", () => {
     expect(ms).toBeLessThan(1000);
   });
 });
+
+describe("function privileges", () => {
+  async function asRole<T>(role: string, sql: string): Promise<T[]> {
+    await db.query("savepoint priv");
+    try {
+      await db.query(`set local role ${role}`);
+      const { rows } = await db.query(sql);
+      return rows as T[];
+    } finally {
+      await db.query("rollback to savepoint priv");
+    }
+  }
+
+  it("lets anon read today's status but not choose the date", async () => {
+    await expect(asRole("anon", "select * from public.public_cell_status(28)")).resolves.toBeDefined();
+    await expect(asRole("anon", "select * from private.cell_status(28, '2026-08-20')")).rejects.toThrow(/permission denied/);
+    await expect(asRole("authenticated", "select * from private.cell_status(28, '2026-08-20')")).rejects.toThrow(/permission denied/);
+  });
+
+  it("does not let anon delete accounts", async () => {
+    await expect(asRole("anon", "select private.delete_current_user()")).rejects.toThrow(/permission denied/);
+    await expect(asRole("anon", "select public.delete_my_account()")).rejects.toThrow(/permission denied/);
+  });
+
+  it("keeps SECURITY DEFINER out of the public schema", async () => {
+    const { rows } = await db.query(
+      "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef",
+    );
+    expect(rows).toEqual([]);
+  });
+});
