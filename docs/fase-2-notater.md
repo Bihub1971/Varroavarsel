@@ -27,3 +27,10 @@
   - Om `treatment_drop` skal inngå (CLAUDE.md sier at den brukes til reinvasjonsflagget, men regelen over
     nevner bare `natural_drop`).
   - Om flagget bare skal vises i celler med minst 3 innmeldere (anbefalt, som resten av kartet).
+
+## E-postpåminnelser
+
+- Supabase Edge Functions kan ikke åpne utgående forbindelser på port 25 og 587. Påminnelsene (Edge Function +
+  cron) må derfor sende via Brevos HTTP-API (transaksjonell e-post), ikke SMTP. Brevo-API-nøkkelen lagres som
+  secret i Supabase (`supabase secrets set`), aldri i repoet.
+- Supabase Auth (innloggingslenker) bruker egen SMTP-innstilling og påvirkes ikke av dette.
