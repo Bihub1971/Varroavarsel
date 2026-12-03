@@ -12,9 +12,8 @@ import {
 } from "../lib/labels";
 import type { CellStatus, Threshold } from "../lib/types";
 
-// TODO før lansering: fyll inn behandlingsansvarlig og kontaktadresse.
-const CONTROLLER = "[NAVN]";
-const CONTACT_EMAIL = "[E-POST]";
+const CONTROLLER = "Eikely Honning AS";
+const CONTACT_EMAIL = "marc@eikelyhonning.com";
 
 function DeleteAccount() {
   const { session, signOut } = useAuth();
