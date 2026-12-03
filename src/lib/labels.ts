@@ -3,10 +3,12 @@ import type { CellStatus, CountMethod, Threshold } from "./types";
 
 export const PRIVACY_POLICY_VERSION = "2026-12-03";
 
+// Checked for colour vision deficiency (dataviz validator: all pairs ΔE >= 10.7 deutan/protan,
+// lightness band and chroma pass). Status is always also given in text (legend, popups).
 export const STATUS_COLORS: Record<CellStatus, string> = {
-  green: "#2e9e4f",
-  orange: "#f08c00",
-  red: "#d62d20",
+  green: "#00866a",
+  orange: "#f0a000",
+  red: "#d42a1e",
   insufficient: "#9ca3af",
 };
 

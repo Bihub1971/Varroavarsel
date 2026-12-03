@@ -1,4 +1,5 @@
 import { cellToBoundary, cellToLatLng, latLngToCell, polygonToCells } from "h3-js";
+import { countryFor } from "../../supabase/functions/_shared/country.ts";
 
 // H3 resolution 6: ~36 km² per cell, ~6–7 km across.
 export const H3_RESOLUTION = 6;
@@ -42,4 +43,20 @@ export function cellsInBounds(
     ],
     H3_RESOLUTION,
   );
+}
+
+const onLand = new Map<string, boolean>();
+
+/**
+ * Whether a cell's centre lies in a supported country (NO/DK polygons, which include a sea buffer
+ * for islands). The map draws the grey grid below the basemap's water, which hides the rest of the sea.
+ */
+export function cellOnLand(cell: string): boolean {
+  let v = onLand.get(cell);
+  if (v === undefined) {
+    const [lat, lng] = cellToLatLng(cell);
+    v = countryFor(lat, lng) !== null;
+    onLand.set(cell, v);
+  }
+  return v;
 }

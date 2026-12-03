@@ -3,7 +3,7 @@ import { applyLocalizedLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "..
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import { supabase } from "../lib/supabase";
-import { cellCenter, cellRing, cellsInBounds } from "../lib/h3";
+import { cellCenter, cellRing, cellsInBounds, cellOnLand } from "../lib/h3";
 import { formatDate, formatNumber, STATUS_COLORS, todayIso } from "../lib/labels";
 import { nextPublication, publishedPeriods, type SeasonPeriod } from "../lib/seasons";
 import type { CellStatus, PublicCell, PublicLossCell } from "../lib/types";
@@ -64,6 +64,29 @@ export function warningIcon(size = 44): ImageData {
   return ctx.getImageData(0, 0, size, size);
 }
 
+function centerFeatures(cells: AnyCell[]): FeatureCollection<Point> {
+  return {
+    type: "FeatureCollection",
+    features: cells.map((c) => ({
+      type: "Feature",
+      properties: { h3_cell: c.h3_cell, status: c.status },
+      geometry: { type: "Point", coordinates: cellCenter(c.h3_cell) },
+    })),
+  };
+}
+
+const STATUS_FILL = [
+  "match",
+  ["get", "status"],
+  "green", STATUS_COLORS.green,
+  "orange", STATUS_COLORS.orange,
+  "red", STATUS_COLORS.red,
+  STATUS_COLORS.insufficient,
+] as unknown as string;
+
+// Cells are ~6 km across: below this zoom they are drawn as dots so they stay visible.
+const DOT_MAX_ZOOM = 7;
+
 function gridFeatures(map: MlMap, known: Set<string>): FC {
   const empty: FC = { type: "FeatureCollection", features: [] };
   if (map.getZoom() < GRID_MIN_ZOOM) return empty;
@@ -73,7 +96,7 @@ function gridFeatures(map: MlMap, known: Set<string>): FC {
   return {
     type: "FeatureCollection",
     features: cells
-      .filter((c) => !known.has(c))
+      .filter((c) => !known.has(c) && cellOnLand(c))
       .map((c) => ({
         type: "Feature",
         properties: { h3_cell: c },
@@ -155,42 +178,65 @@ export default function MapPage() {
     // style.load fires before tiles are loaded, so cells can be drawn as early as possible.
     map.once("style.load", () => {
       applyLocalizedLabels(map);
+      // The grey grid goes below the basemap's water, so it only shows over land.
+      const water = map
+        .getStyle()
+        .layers.find((l) => l.type === "fill" && "source-layer" in l && l["source-layer"] === "water")?.id;
       map.addSource("grid", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addLayer({
-        id: "grid-fill",
-        type: "fill",
-        source: "grid",
-        paint: { "fill-color": STATUS_COLORS.insufficient, "fill-opacity": 0.15 },
-      });
-      map.addLayer({
-        id: "grid-line",
-        type: "line",
-        source: "grid",
-        paint: { "line-color": "#6b7280", "line-width": 0.5, "line-opacity": 0.4 },
-      });
+      map.addLayer(
+        {
+          id: "grid-fill",
+          type: "fill",
+          source: "grid",
+          paint: { "fill-color": STATUS_COLORS.insufficient, "fill-opacity": 0.1 },
+        },
+        water,
+      );
+      map.addLayer(
+        {
+          id: "grid-line",
+          type: "line",
+          source: "grid",
+          paint: { "line-color": "#a8a29e", "line-width": 0.4, "line-opacity": 0.45 },
+        },
+        water,
+      );
       map.addSource("cells", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({
         id: "cells-fill",
         type: "fill",
         source: "cells",
         paint: {
-          "fill-color": [
-            "match",
-            ["get", "status"],
-            "green", STATUS_COLORS.green,
-            "orange", STATUS_COLORS.orange,
-            "red", STATUS_COLORS.red,
-            STATUS_COLORS.insufficient,
-          ],
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 9, 0.55],
+          "fill-color": STATUS_FILL,
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.9, 10, 0.75],
         },
       });
       map.addLayer({
         id: "cells-line",
         type: "line",
         source: "cells",
-        // No outlines when zoomed out: they would hide the colours of tiny cells.
-        paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0, 8, 1] },
+        minzoom: DOT_MAX_ZOOM - 1,
+        paint: {
+          "line-color": "#1c1917",
+          "line-opacity": 0.75,
+          "line-width": ["interpolate", ["linear"], ["zoom"], DOT_MAX_ZOOM - 1, 0.6, 9, 1.4, 11, 2],
+        },
+      });
+      // Zoomed out: a dot per coloured cell (with a dark ring) so no cell disappears.
+      map.addSource("cell-centers", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({
+        id: "cells-dot",
+        type: "circle",
+        source: "cell-centers",
+        maxzoom: DOT_MAX_ZOOM,
+        paint: {
+          "circle-color": STATUS_FILL,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 3, 5, 4, DOT_MAX_ZOOM, 6],
+          "circle-stroke-color": "#1c1917",
+          "circle-stroke-width": 1,
+          "circle-opacity": ["interpolate", ["linear"], ["zoom"], DOT_MAX_ZOOM - 0.6, 1, DOT_MAX_ZOOM, 0],
+          "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], DOT_MAX_ZOOM - 0.6, 1, DOT_MAX_ZOOM, 0],
+        },
       });
       map.addImage("reinvasion", warningIcon(), { pixelRatio: 2 });
       map.addSource("reinvasion", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -202,6 +248,8 @@ export default function MapPage() {
           "icon-image": "reinvasion",
           "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 9, 1],
           "icon-allow-overlap": true,
+          // Beside the dot when zoomed out (so the colour stays visible), centred in the cell when zoomed in.
+          "icon-offset": ["interpolate", ["linear"], ["zoom"], DOT_MAX_ZOOM - 1, ["literal", [14, -14]], DOT_MAX_ZOOM, ["literal", [0, 0]]],
         },
       });
       setStyleReady(true);
@@ -211,7 +259,7 @@ export default function MapPage() {
     map.on("moveend", refreshGrid);
 
     map.on("click", (e: MapMouseEvent) => {
-      const hit = map.queryRenderedFeatures(e.point, { layers: ["cells-fill", "grid-fill"] })[0];
+      const hit = map.queryRenderedFeatures(e.point, { layers: ["cells-dot", "cells-fill", "grid-fill"] })[0];
       if (!hit) return;
       const cell = byId.current.get(hit.properties?.h3_cell as string);
       new maplibregl.Popup({ closeButton: true, maxWidth: "260px" })
@@ -219,7 +267,7 @@ export default function MapPage() {
         .setHTML(popupHtml(modeRef.current, cell))
         .addTo(map);
     });
-    for (const layer of ["cells-fill", "grid-fill"]) {
+    for (const layer of ["cells-dot", "cells-fill", "grid-fill"]) {
       map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
     }
@@ -258,6 +306,7 @@ export default function MapPage() {
     known.current = new Set(cells.map((c) => c.h3_cell));
     byId.current = new Map(cells.map((c) => [c.h3_cell, c]));
     (map.getSource("cells") as GeoJSONSource).setData(statusFeatures(cells));
+    (map.getSource("cell-centers") as GeoJSONSource).setData(centerFeatures(cells));
     (map.getSource("reinvasion") as GeoJSONSource).setData(reinvasionFeatures(cells));
     (map.getSource("grid") as GeoJSONSource).setData(gridFeatures(map, known.current));
     if (modeRef.current.kind === "mites") map.once("render", () => performance.mark("cells-rendered"));
