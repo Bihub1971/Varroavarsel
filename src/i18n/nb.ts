@@ -126,6 +126,10 @@ export const nb = {
     title: "Forklaring",
     summary: "Siste 4 uker. Hver rute er ca. 6 km på tvers og vises bare når minst 3 birøktere har meldt inn.",
     zoomHint: "Zoom inn for å se rutenettet. Områder uten farge har for få innmeldinger.",
+    reinvasion: "Mulig reinvasjon",
+    reinvasionHelp:
+      "Minst 2 birøktere i ruta ser stigende naturlig nedfall etter avsluttet behandling. " +
+      "Midd kan komme inn fra nabobigårder eller ville bifolk.",
   },
 
   map: {

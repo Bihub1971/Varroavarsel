@@ -4,8 +4,11 @@
 //  - insert with someone else's apiary_id is rejected
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { latLngToCell } from "h3-js";
-import { admin, anon, createUser, deleteUser, insertApiary, insertLossDirect, type TestUser } from "./helpers";
+import { admin, anon, createUser, dbToday, deleteUser, insertApiary, insertLossDirect, type TestUser } from "./helpers";
 import { openPeriod } from "../src/lib/seasons";
+
+// The database's date (may be the local demo clock from scripts/seed-local-demo.mjs).
+const open = openPeriod(await dbToday());
 import { API_URL, ANON_KEY } from "./env";
 
 const LAT = 59.91;
@@ -129,8 +132,6 @@ describe("signed-in user", () => {
     expect(error?.hint).toBe("loss_period_closed");
   });
 
-  const now = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" }); // YYYY-MM-DD
-  const open = openPeriod(now);
   it.skipIf(!open)("can report and correct own losses in the open period", async () => {
     const row = { apiary_id: apiaryA, season: open!.season, period: open!.period, colonies_start: 6, lost_dead_or_empty: 1 };
     const ins = await a.client.from("colony_losses").upsert(row, { onConflict: "apiary_id,season,period" });

@@ -11,7 +11,7 @@ const db = new pg.Client({ connectionString: DB_URL });
 
 beforeAll(() => db.connect());
 afterAll(() => db.end());
-beforeEach(() => db.query("begin"));
+beforeEach(() => db.query("begin; delete from private.dev_clock"));
 afterEach(() => db.query("rollback"));
 
 const setToday = (d: string) => db.query(`select set_config('varroavarsel.today', $1, true)`, [d]);

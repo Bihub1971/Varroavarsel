@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyLocalizedLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "../lib/maplibre";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
-import type { FeatureCollection, Polygon } from "geojson";
+import type { FeatureCollection, Point, Polygon } from "geojson";
 import { supabase } from "../lib/supabase";
-import { cellRing, cellsInBounds } from "../lib/h3";
+import { cellCenter, cellRing, cellsInBounds } from "../lib/h3";
 import { formatDate, formatNumber, STATUS_COLORS, todayIso } from "../lib/labels";
 import { nextPublication, publishedPeriods, type SeasonPeriod } from "../lib/seasons";
 import type { CellStatus, PublicCell, PublicLossCell } from "../lib/types";
@@ -28,6 +28,40 @@ function statusFeatures(cells: AnyCell[]): FC {
       geometry: { type: "Polygon", coordinates: [cellRing(c.h3_cell)] },
     })),
   };
+}
+
+function reinvasionFeatures(cells: AnyCell[]): FeatureCollection<Point> {
+  return {
+    type: "FeatureCollection",
+    features: cells
+      .filter((c) => "reinvasion_flag" in c && c.reinvasion_flag)
+      .map((c) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: cellCenter(c.h3_cell) } })),
+  };
+}
+
+/** Warning triangle drawn on a canvas (the basemap font has no ⚠ glyph). */
+export function warningIcon(size = 44): ImageData {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const pad = size * 0.08;
+  ctx.beginPath();
+  ctx.moveTo(size / 2, pad);
+  ctx.lineTo(size - pad, size - pad);
+  ctx.lineTo(pad, size - pad);
+  ctx.closePath();
+  ctx.fillStyle = "#facc15";
+  ctx.strokeStyle = "#1c1917";
+  ctx.lineWidth = size * 0.07;
+  ctx.lineJoin = "round";
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#1c1917";
+  ctx.font = `bold ${Math.round(size * 0.5)}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("!", size / 2, size - pad * 2.2);
+  return ctx.getImageData(0, 0, size, size);
 }
 
 function gridFeatures(map: MlMap, known: Set<string>): FC {
@@ -110,6 +144,8 @@ export default function MapPage() {
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     mapRef.current = map;
+    // Dev only: lets local checks move the map (never in production builds).
+    if (import.meta.env.DEV) (window as unknown as { __map?: MlMap }).__map = map;
 
     const refreshGrid = () => {
       (map.getSource("grid") as GeoJSONSource | undefined)?.setData(gridFeatures(map, known.current));
@@ -155,6 +191,18 @@ export default function MapPage() {
         source: "cells",
         // No outlines when zoomed out: they would hide the colours of tiny cells.
         paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0, 8, 1] },
+      });
+      map.addImage("reinvasion", warningIcon(), { pixelRatio: 2 });
+      map.addSource("reinvasion", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({
+        id: "reinvasion",
+        type: "symbol",
+        source: "reinvasion",
+        layout: {
+          "icon-image": "reinvasion",
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 9, 1],
+          "icon-allow-overlap": true,
+        },
       });
       setStyleReady(true);
       refreshGrid();
@@ -210,6 +258,7 @@ export default function MapPage() {
     known.current = new Set(cells.map((c) => c.h3_cell));
     byId.current = new Map(cells.map((c) => [c.h3_cell, c]));
     (map.getSource("cells") as GeoJSONSource).setData(statusFeatures(cells));
+    (map.getSource("reinvasion") as GeoJSONSource).setData(reinvasionFeatures(cells));
     (map.getSource("grid") as GeoJSONSource).setData(gridFeatures(map, known.current));
     if (modeRef.current.kind === "mites") map.once("render", () => performance.mark("cells-rendered"));
   }, [cells, styleReady]);
@@ -250,7 +299,10 @@ export default function MapPage() {
         )}
       </div>
       <div className="pointer-events-none absolute bottom-6 left-2 right-2 sm:right-auto sm:max-w-xs">
-        <Legend mode={mode.kind} compactHint={showGridHint ? t.legend.zoomHint : undefined} />
+        <Legend
+          mode={mode.kind}
+          showReinvasion={mode.kind === "mites" && !!cells?.some((c) => "reinvasion_flag" in c && c.reinvasion_flag)}
+          compactHint={showGridHint ? t.legend.zoomHint : undefined} />
       </div>
       {error && (
         <div className="absolute left-1/2 top-16 -translate-x-1/2 rounded bg-red-50 px-4 py-2 text-sm text-red-800 shadow">

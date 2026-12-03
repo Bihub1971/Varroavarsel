@@ -13,7 +13,8 @@ const db = new pg.Client({ connectionString: DB_URL });
 
 beforeAll(() => db.connect());
 afterAll(() => db.end());
-beforeEach(() => db.query("begin"));
+// The demo clock (scripts/seed-local-demo.mjs) is cleared inside the rolled-back transaction.
+beforeEach(() => db.query("begin; delete from private.dev_clock"));
 afterEach(() => db.query("rollback"));
 
 async function user(): Promise<string> {
@@ -190,6 +191,120 @@ describe("thresholds per country", () => {
       db.query("insert into public.thresholds (country, method, month, green_below, red_above) values ('SE', 'sugar_roll', 4, 1, 3)"),
     ).rejects.toThrow();
     await db.query("rollback to savepoint sp");
+  });
+});
+
+describe("October thresholds (natural_drop: green < 1, red > 2, as August–September)", () => {
+  it.each([
+    [0.5, "green"],
+    [1.5, "orange"],
+    [3, "red"],
+  ])("%s mites/day in October is %s", async (v, expected) => {
+    await reporters("oct", [v, v, v], "2026-10-10");
+    expect((await status("2026-10-15")).get("oct")?.status).toBe(expected);
+  });
+});
+
+async function treatment(apiaryId: string, started: string, ended: string | null) {
+  await db.query("insert into public.treatments (apiary_id, method, started_on, ended_on) values ($1, 'oxalic_drip', $2, $3)", [
+    apiaryId,
+    started,
+    ended,
+  ]);
+}
+
+/** Apiary with a treatment ended on 2026-08-20 and natural_drop counts afterwards. */
+async function treatedApiary(owner: string, cell: string, drops: [string, number][], ended: string | null = "2026-08-20") {
+  const id = await apiary(owner, cell);
+  await treatment(id, "2026-08-01", ended);
+  for (const [d, v] of drops) await count(id, d, "natural_drop", v);
+  return id;
+}
+
+async function flagged(asOf = "2026-09-25") {
+  const { rows } = await db.query<{ apiary_id: string }>("select apiary_id from private.apiary_reinvasion(28, $1)", [asOf]);
+  return new Set(rows.map((r) => r.apiary_id));
+}
+
+const RISING: [string, number][] = [["2026-08-28", 0.5], ["2026-09-20", 1.5]];
+
+describe("reinvasion flag per apiary", () => {
+  it("flags rising drop after treatment: latest at least double the first and above green", async () => {
+    const id = await treatedApiary(await user(), "c", RISING);
+    expect((await flagged()).has(id)).toBe(true);
+  });
+
+  it.each([
+    ["latest below double the first", [["2026-08-28", 1], ["2026-09-20", 1.5]]],
+    ["latest not above green (1 mite/day in September)", [["2026-08-28", 0.2], ["2026-09-20", 0.9]]],
+    ["only one count after treatment", [["2026-09-20", 3]]],
+  ] as const)("does not flag when %s", async (_name, drops) => {
+    const id = await treatedApiary(await user(), "c", drops as unknown as [string, number][]);
+    expect((await flagged()).has(id)).toBe(false);
+  });
+
+  it("ignores counts before the treatment ended and treatments not yet ended", async () => {
+    const before = await treatedApiary(await user(), "c", [["2026-08-10", 0.2], ["2026-09-20", 3]]);
+    const ongoing = await treatedApiary(await user(), "c", RISING, null);
+    const f = await flagged();
+    expect(f.has(before)).toBe(false);
+    expect(f.has(ongoing)).toBe(false);
+  });
+
+  it("uses only the latest ended treatment", async () => {
+    const id = await treatedApiary(await user(), "c", RISING);
+    await treatment(id, "2026-09-01", "2026-09-10"); // later treatment: only the 09-20 count remains
+    expect((await flagged()).has(id)).toBe(false);
+  });
+
+  it("needs the latest count inside the window", async () => {
+    const id = await treatedApiary(await user(), "c", RISING);
+    expect((await flagged("2026-10-30")).has(id)).toBe(false);
+  });
+
+  it("ignores treatment_drop", async () => {
+    const id = await treatedApiary(await user(), "c", [["2026-08-28", 0.5]]);
+    await count(id, "2026-09-20", "treatment_drop", 900);
+    expect((await flagged()).has(id)).toBe(false);
+  });
+});
+
+describe("reinvasion flag per cell", () => {
+  it("is set when flagged apiaries belong to 2 different beekeepers", async () => {
+    await treatedApiary(await user(), "c", RISING);
+    await treatedApiary(await user(), "c", RISING);
+    await reporters("c", [0.5], "2026-09-20");
+    expect((await status("2026-09-25")).get("c")?.reinvasion_flag).toBe(true);
+  });
+
+  it("is not set for 2 flagged apiaries of the same beekeeper", async () => {
+    const owner = await user();
+    await treatedApiary(owner, "c", RISING);
+    await treatedApiary(owner, "c", RISING);
+    await reporters("c", [0.5, 0.5], "2026-09-20");
+    const row = (await status("2026-09-25")).get("c");
+    expect(row).toBeDefined();
+    expect(row?.reinvasion_flag).toBe(false);
+  });
+
+  it("is never shown for a cell with fewer than 3 reporters", async () => {
+    await treatedApiary(await user(), "c", RISING);
+    await treatedApiary(await user(), "c", RISING);
+    expect((await status("2026-09-25")).has("c")).toBe(false);
+  });
+});
+
+describe("development clock", () => {
+  it("public_cell_status follows private.dev_clock when set", async () => {
+    await reporters("c", [0.5, 0.5, 0.5], "2026-09-20");
+    await db.query("insert into private.dev_clock (today) values ('2026-09-25')");
+    const { rows } = await db.query("select * from public.public_cell_status(28)");
+    expect(rows.map((r) => r.h3_cell)).toContain("c");
+  });
+
+  it("is not readable or writable for API roles", async () => {
+    await db.query("set local role authenticated");
+    await expect(db.query("select * from private.dev_clock")).rejects.toThrow(/permission denied/);
   });
 });
 

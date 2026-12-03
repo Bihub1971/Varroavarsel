@@ -6,7 +6,9 @@ import type { CellStatus } from "../lib/types";
 
 const ORDER: CellStatus[] = ["green", "orange", "red", "insufficient"];
 
-export default function Legend({ compactHint, mode = "mites" }: { compactHint?: string; mode?: "mites" | "losses" }) {
+type Props = { compactHint?: string; mode?: "mites" | "losses"; showReinvasion?: boolean };
+
+export default function Legend({ compactHint, mode = "mites", showReinvasion = false }: Props) {
   const labels = mode === "losses" ? t.lossMap.statusLabels : t.status.labels;
   // Collapsed by default on phones so the map stays visible.
   const [open, setOpen] = useState(() => window.matchMedia("(min-width: 640px)").matches);
@@ -29,6 +31,14 @@ export default function Legend({ compactHint, mode = "mites" }: { compactHint?: 
               </li>
             ))}
           </ul>
+          {mode === "mites" && showReinvasion && (
+            <div className="mt-2 flex gap-2">
+              <span aria-hidden className="text-base leading-none">⚠</span>
+              <p className="text-xs">
+                <span className="font-medium">{t.legend.reinvasion}.</span> {t.legend.reinvasionHelp}
+              </p>
+            </div>
+          )}
           <p className="mt-2 text-xs text-stone-600">
             {mode === "losses" ? t.lossMap.summary : t.legend.summary}{" "}
             <Link to="/om" className="text-honey-700 underline">{t.common.readMore}</Link>

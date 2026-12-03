@@ -1,10 +1,16 @@
-import { cellToBoundary, latLngToCell, polygonToCells } from "h3-js";
+import { cellToBoundary, cellToLatLng, latLngToCell, polygonToCells } from "h3-js";
 
 // H3 resolution 6: ~36 km² per cell, ~6–7 km across.
 export const H3_RESOLUTION = 6;
 
 export function cellFor(lat: number, lng: number): string {
   return latLngToCell(lat, lng, H3_RESOLUTION);
+}
+
+/** Centre of an H3 cell as [lng, lat]. */
+export function cellCenter(cell: string): [number, number] {
+  const [lat, lng] = cellToLatLng(cell);
+  return [lng, lat];
 }
 
 /** Closed GeoJSON ring ([lng, lat]) for an H3 cell. */

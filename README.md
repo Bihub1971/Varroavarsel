@@ -87,3 +87,13 @@ Miljøvariabler: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_MAP_STYLE_
 
 - Koble egen SMTP til Supabase Auth (se under).
 - Gå gjennom personvernteksten og tersklene (foreløpige).
+
+## Demodata lokalt
+
+```sh
+node scripts/seed-local-demo.mjs           # 5 testbirøktere ved Mandal/Kristiansand, databasedato 2026-09-25
+node scripts/seed-local-demo.mjs --remove  # fjern demodata og tilbakestill datoen
+```
+
+Skriptet kjører bare mot den lokale Supabase-stakken. Datoen ligger i `private.dev_clock`, som er tom i produksjon.
+Testbrukerne (`demo1@example.test` … `demo5@example.test`) logger inn med magisk lenke via Mailpit (http://127.0.0.1:54324).

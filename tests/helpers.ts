@@ -35,6 +35,20 @@ export async function insertApiary(ownerId: string, h3_cell: string, lat = 60, l
   return data.id as string;
 }
 
+/** "Today" as the database sees it (includes the local demo clock, if set). */
+export async function dbToday(): Promise<string> {
+  const { default: pg } = await import("pg");
+  const { DB_URL } = await import("./env");
+  const client = new pg.Client({ connectionString: DB_URL });
+  await client.connect();
+  try {
+    const { rows } = await client.query("select private.today()::text as d");
+    return rows[0].d;
+  } finally {
+    await client.end();
+  }
+}
+
 /**
  * Inserts a loss report directly in Postgres, pretending "today" is inside the reporting window
  * (the window guard only accepts the override from postgres sessions).
