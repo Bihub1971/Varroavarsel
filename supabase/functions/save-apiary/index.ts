@@ -3,7 +3,8 @@
 // Supabase Postgres has no H3 extension, so h3_cell cannot be validated in a
 // trigger. Clients therefore have no INSERT/UPDATE grant on apiaries.lat/lng/h3_cell;
 // this function authenticates the caller, recomputes the H3 cell with h3-js and
-// rejects the request if it does not match what the client computed.
+// rejects the request if it does not match what the client computed. It also derives the
+// country (NO/DK) and rejects positions outside the supported countries.
 //
 // The service role key is only used here, server-side, and every write is
 // scoped to owner_id = the authenticated user.
@@ -11,6 +12,7 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { latLngToCell } from "npm:h3-js@4";
+import { countryFor } from "../_shared/country.ts";
 
 const H3_RESOLUTION = 6;
 
@@ -88,11 +90,17 @@ Deno.serve(async (req) => {
     return json({ error: "h3_cell_mismatch" }, 400);
   }
 
+  // Country decides which thresholds apply. Derived server-side from bundled polygons;
+  // positions are never sent to an external geocoder.
+  const country = countryFor(payload.lat!, payload.lng!);
+  if (!country) return json({ error: "outside_supported_countries" }, 400);
+
   const row = {
     name: payload.name ?? null,
     lat: payload.lat!,
     lng: payload.lng!,
     h3_cell: expectedCell,
+    country,
     colony_count: payload.colony_count ?? null,
   };
 
@@ -102,7 +110,7 @@ Deno.serve(async (req) => {
       .update(row)
       .eq("id", payload.id)
       .eq("owner_id", userId)
-      .select("id, name, lat, lng, h3_cell, colony_count, created_at")
+      .select("id, name, lat, lng, h3_cell, country, colony_count, created_at")
       .maybeSingle();
     if (error) return json({ error: "update_failed" }, 500);
     if (!data) return json({ error: "not_found" }, 404);
@@ -112,7 +120,7 @@ Deno.serve(async (req) => {
   const { data, error } = await admin
     .from("apiaries")
     .insert({ ...row, owner_id: userId })
-    .select("id, name, lat, lng, h3_cell, colony_count, created_at")
+    .select("id, name, lat, lng, h3_cell, country, colony_count, created_at")
     .single();
   if (error) return json({ error: "insert_failed" }, 500);
   return json(data, 201);

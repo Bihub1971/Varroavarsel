@@ -143,6 +143,11 @@ describe("signed-in user", () => {
     expect(forged.error).not.toBeNull();
   });
 
+  it("cannot change the country of own apiary directly", async () => {
+    const { error } = await a.client.from("apiaries").update({ country: "DK" }).eq("id", apiaryA);
+    expect(error).not.toBeNull();
+  });
+
   it("can rename own apiary but not change its position or cell directly", async () => {
     const ok = await a.client.from("apiaries").update({ name: "Heimen", colony_count: 4 }).eq("id", apiaryA);
     expect(ok.error).toBeNull();
@@ -178,12 +183,34 @@ describe("Edge Function save-apiary", () => {
     expect((await res.json()).error).toBe("h3_cell_mismatch");
   });
 
-  it("creates an apiary owned by the caller", async () => {
+  it("creates an apiary owned by the caller, in Norway", async () => {
     const res = await call(await token(a), { name: "Ny", lat: LAT, lng: LNG, h3_cell: CELL, colony_count: 3 });
     expect(res.status).toBe(201);
     const row = await res.json();
-    const { data } = await admin.from("apiaries").select("owner_id, h3_cell").eq("id", row.id).single();
-    expect(data).toEqual({ owner_id: a.id, h3_cell: CELL });
+    const { data } = await admin.from("apiaries").select("owner_id, h3_cell, country").eq("id", row.id).single();
+    expect(data).toEqual({ owner_id: a.id, h3_cell: CELL, country: "NO" });
+  });
+
+  it("derives country DK from a Danish position, ignoring a client-supplied country", async () => {
+    const [lat, lng] = [55.68, 12.57]; // Copenhagen
+    const res = await call(await token(a), { lat, lng, h3_cell: latLngToCell(lat, lng, 6), country: "NO" });
+    expect(res.status).toBe(201);
+    expect((await res.json()).country).toBe("DK");
+  });
+
+  it("updates the country when an apiary is moved", async () => {
+    const created = await (await call(await token(a), { lat: LAT, lng: LNG, h3_cell: CELL })).json();
+    const [lat, lng] = [56.16, 10.2]; // Aarhus
+    const res = await call(await token(a), { id: created.id, lat, lng, h3_cell: latLngToCell(lat, lng, 6) });
+    expect(res.status).toBe(200);
+    expect((await res.json()).country).toBe("DK");
+  });
+
+  it("rejects positions outside Norway and Denmark", async () => {
+    const [lat, lng] = [59.33, 18.07]; // Stockholm
+    const res = await call(await token(a), { lat, lng, h3_cell: latLngToCell(lat, lng, 6) });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("outside_supported_countries");
   });
 
   it("cannot move another user's apiary", async () => {

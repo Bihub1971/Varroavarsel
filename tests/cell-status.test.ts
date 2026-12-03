@@ -22,10 +22,10 @@ async function user(): Promise<string> {
   return id;
 }
 
-async function apiary(owner: string, cell: string): Promise<string> {
+async function apiary(owner: string, cell: string, country = "NO"): Promise<string> {
   const { rows } = await db.query(
-    "insert into public.apiaries (owner_id, lat, lng, h3_cell) values ($1, 60, 10, $2) returning id",
-    [owner, cell],
+    "insert into public.apiaries (owner_id, lat, lng, h3_cell, country) values ($1, 60, 10, $2, $3) returning id",
+    [owner, cell, country],
   );
   return rows[0].id;
 }
@@ -38,10 +38,16 @@ async function count(apiaryId: string, date: string, method: string, value: numb
 }
 
 /** n distinct users, each with one apiary in `cell` and one count. */
-async function reporters(cell: string, values: number[], date = "2026-08-15", method = "natural_drop") {
+async function reporters(
+  cell: string,
+  values: number[],
+  date = "2026-08-15",
+  method = "natural_drop",
+  country = "NO",
+) {
   const apiaries: string[] = [];
   for (const v of values) {
-    const id = await apiary(await user(), cell);
+    const id = await apiary(await user(), cell, country);
     await count(id, date, method, v);
     apiaries.push(id);
   }
@@ -133,6 +139,57 @@ describe("thresholds (natural_drop in August: green < 1, red > 2)", () => {
   it("omits months without thresholds (e.g. December)", async () => {
     await reporters("winter", [5, 5, 5], "2026-12-01");
     expect((await status("2026-12-03")).has("winter")).toBe(false);
+  });
+});
+
+describe("thresholds per country", () => {
+  async function danishThresholds(greenBelow: number, redAbove: number) {
+    await db.query(
+      `insert into public.thresholds (country, method, month, green_below, red_above)
+       values ('DK', 'natural_drop', 8, $1, $2)`,
+      [greenBelow, redAbove],
+    );
+  }
+
+  it("gives Danish apiaries no colour while Denmark has no thresholds", async () => {
+    await reporters("dk", [3, 3, 3], "2026-08-15", "natural_drop", "DK");
+    expect((await status()).has("dk")).toBe(false);
+  });
+
+  it("uses Danish thresholds for Danish apiaries", async () => {
+    await danishThresholds(5, 10); // 3 mites/day: red in Norway in August, green in this DK setup
+    await reporters("dk", [3, 3, 3], "2026-08-15", "natural_drop", "DK");
+    await reporters("no", [3, 3, 3], "2026-08-15", "natural_drop", "NO");
+    const s = await status();
+    expect(s.get("dk")?.status).toBe("green");
+    expect(s.get("no")?.status).toBe("red");
+  });
+
+  it("counts only reporters whose country has thresholds", async () => {
+    await reporters("mixed", [0.5, 0.5], "2026-08-15", "natural_drop", "NO");
+    await reporters("mixed", [0.5], "2026-08-15", "natural_drop", "DK");
+    expect((await status()).has("mixed")).toBe(false); // only 2 eligible reporters
+  });
+
+  it("applies each country's thresholds within a border cell and shows the worst", async () => {
+    await danishThresholds(5, 10);
+    await reporters("border", [3, 3], "2026-08-15", "natural_drop", "DK"); // green under DK limits
+    await reporters("border", [3], "2026-08-15", "natural_drop", "NO"); // red under NO limits
+    const row = (await status()).get("border");
+    expect(row?.status).toBe("red");
+    expect(row?.reporters).toBe("3+");
+  });
+
+  it("rejects thresholds without a country or with an unknown country", async () => {
+    await db.query("savepoint sp");
+    await expect(
+      db.query("insert into public.thresholds (method, month, green_below, red_above) values ('sugar_roll', 4, 1, 3)"),
+    ).rejects.toThrow();
+    await db.query("rollback to savepoint sp");
+    await expect(
+      db.query("insert into public.thresholds (country, method, month, green_below, red_above) values ('SE', 'sugar_roll', 4, 1, 3)"),
+    ).rejects.toThrow();
+    await db.query("rollback to savepoint sp");
   });
 });
 
