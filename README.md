@@ -111,3 +111,12 @@ Gjøres én gang per miljø, etter `supabase db push` og `supabase functions dep
    select vault.create_secret('<REMINDERS_CRON_SECRET>', 'reminders_cron_secret');
    ```
 3. Kjør `npm run test:prod` (skrivebeskyttet sjekk av at testdatoen er av i skyen).
+
+### Ukentlig Brevo-keepalive
+
+Brevo deaktiverer API-nøkler som ikke er brukt på 90 dager. `brevo-keepalive` gjør et lesekall
+(`GET /v3/account`) hver mandag kl. 07 UTC (pg_cron, samme Vault-oppføringer som påminnelsene). Resultatet lagres i
+`public.service_checks`. Feiler kallet, logges det (`BREVO KEEPALIVE FAILED`) og det sendes e-post til
+behandlingsansvarlig via Brevo SMTP (port 465, TLS), som bruker en egen SMTP-nøkkel og derfor virker selv om
+API-nøkkelen er utløpt. Ekstra Supabase secrets: `BREVO_SMTP_LOGIN` og `BREVO_SMTP_KEY` (Brevo → SMTP & API → SMTP).
+Valgfritt: `ALERT_EMAIL` (standard er kontaktadressen på Om-siden).

@@ -183,6 +183,16 @@ describe("privileges", () => {
     await db.query("select * from public.due_reminders()");
   });
 
+  it.each(["anon", "authenticated"])("%s cannot read service checks", async (role) => {
+    await db.query(`set local role ${role}`);
+    await expectFail("select * from public.service_checks", [], /permission denied/);
+  });
+
+  it("schedules the weekly Brevo keepalive (Mondays 07:00 UTC)", async () => {
+    const { rows } = await db.query("select schedule, command from cron.job where jobname = 'brevo-keepalive'");
+    expect(rows).toEqual([{ schedule: "0 7 * * 1", command: "select private.run_brevo_keepalive()" }]);
+  });
+
   it("schedules the daily job", async () => {
     const { rows } = await db.query("select schedule, command from cron.job where jobname = 'send-reminders'");
     expect(rows).toEqual([{ schedule: "0 6 * * *", command: "select private.run_send_reminders()" }]);

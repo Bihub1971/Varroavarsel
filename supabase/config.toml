@@ -442,3 +442,10 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/send-reminders/deno.json"
 entrypoint = "./functions/send-reminders/index.ts"
+
+[functions.brevo-keepalive]
+enabled = true
+# Called by pg_cron with the shared secret (checked in the function), not with a user JWT.
+verify_jwt = false
+import_map = "./functions/brevo-keepalive/deno.json"
+entrypoint = "./functions/brevo-keepalive/index.ts"
