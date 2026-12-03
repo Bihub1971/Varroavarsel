@@ -60,7 +60,7 @@ export default function CountChart({ title, unit, points, zones, treatments, tod
     // Scale to the points and the zones of the months that have points (not a sliver at the edge).
     const pFrom = points.length ? points[0].date : today;
     const pTo = points.length ? points[points.length - 1].date : today;
-    const zonesWithPoints = visibleZones.filter((z) => z.to > pFrom && z.from <= pTo);
+    const zonesWithPoints = visibleZones.filter((z) => pFrom < z.to && z.from <= pTo);
     const maxValue = Math.max(...points.map((p) => p.value), ...zonesWithPoints.map((z) => z.red_above * 1.25), 0);
     const step = niceStep(maxValue);
     const y1 = Math.ceil(Math.max(maxValue, 0.5) / step) * step;
