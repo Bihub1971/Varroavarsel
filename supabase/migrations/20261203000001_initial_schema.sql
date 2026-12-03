@@ -190,7 +190,8 @@ create index on public.colony_losses (apiary_id);
 -- Cells below the limit are omitted entirely (the map draws them grey), so the
 -- map never reveals that someone in a sparse cell participates.
 -- window_days is clamped to 7..90 so a narrow window cannot isolate single reports.
-create or replace function public.public_cell_status(window_days int default 28)
+-- Calculation, invoker rights, not reachable through the API (private schema).
+create or replace function private.cell_status(window_days int, as_of date)
 returns table (
   h3_cell text,
   status text,
@@ -200,7 +201,6 @@ returns table (
 )
 language sql
 stable
-security definer
 set search_path = ''
 as $$
   with params as (
@@ -213,8 +213,8 @@ as $$
     from public.mite_counts m
     join public.apiaries a on a.id = m.apiary_id
     cross join params p
-    where m.counted_on > current_date - p.wd
-      and m.counted_on <= current_date
+    where m.counted_on > as_of - p.wd
+      and m.counted_on <= as_of
       and m.method in ('natural_drop', 'alcohol_wash', 'sugar_roll')
       and exists (
         select 1 from public.thresholds t
@@ -255,6 +255,23 @@ as $$
   group by c.h3_cell, c.n, c.last_count;
 $$;
 
+-- Public entry point. Thin wrapper so the calculation can be tested for any date.
+create or replace function public.public_cell_status(window_days int default 28)
+returns table (
+  h3_cell text,
+  status text,
+  reporters text,          -- '3+', '5+' or '10+', never an exact number
+  reinvasion_flag boolean, -- phase 2; always false for now
+  updated_at date
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select * from private.cell_status(window_days, current_date);
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Delete own account (cascades to apiaries, counts, treatments, losses, consents)
 -- ---------------------------------------------------------------------------
@@ -283,3 +300,4 @@ grant execute on function public.delete_my_account() to authenticated;
 
 revoke execute on function private.min_reporters() from public, anon, authenticated;
 revoke execute on function private.severity(numeric, numeric, numeric) from public, anon, authenticated;
+revoke execute on function private.cell_status(int, date) from public, anon, authenticated;

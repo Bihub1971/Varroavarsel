@@ -1,0 +1,52 @@
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import Layout from "./components/Layout";
+import ConsentGate from "./components/ConsentGate";
+import MapPage from "./pages/MapPage";
+import { useAuth } from "./lib/auth";
+import { lazy, Suspense, type ReactNode } from "react";
+
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const ApiariesPage = lazy(() => import("./pages/ApiariesPage"));
+const ReportPage = lazy(() => import("./pages/ReportPage"));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { session, loading, hasConsent } = useAuth();
+  const location = useLocation();
+  if (loading) return <p className="p-6 text-stone-500">Laster …</p>;
+  if (!session) return <Navigate to="/logg-inn" replace state={{ from: location.pathname }} />;
+  if (hasConsent === null) return <p className="p-6 text-stone-500">Laster …</p>;
+  if (!hasConsent) return <ConsentGate />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  return (
+    <Suspense fallback={<p className="p-6 text-stone-500">Laster …</p>}>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<MapPage />} />
+        <Route path="logg-inn" element={<LoginPage />} />
+        <Route
+          path="mine-bigarder"
+          element={
+            <RequireAuth>
+              <ApiariesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="meld-inn"
+          element={
+            <RequireAuth>
+              <ReportPage />
+            </RequireAuth>
+          }
+        />
+        <Route path="om" element={<AboutPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+    </Suspense>
+  );
+}

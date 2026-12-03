@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --color-honey-50: #fffbeb;
+  --color-honey-100: #fef3c7;
+  --color-honey-500: #d97706;
+  --color-honey-600: #b45309;
+  --color-honey-700: #92400e;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased;
+}
+
+.maplibregl-popup-content {
+  @apply rounded-lg px-4 py-3 shadow-lg;
+}
