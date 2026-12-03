@@ -75,5 +75,5 @@ Miljøvariabler: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_MAP_STYLE_
 
 ## Før lansering
 
-- Fyll inn behandlingsansvarlig og kontakt i `src/pages/AboutPage.tsx` (`[NAVN]`, `[E-POST]`).
+- Koble egen SMTP til Supabase Auth (se under).
 - Gå gjennom personvernteksten og tersklene (foreløpige).
