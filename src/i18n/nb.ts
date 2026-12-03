@@ -242,7 +242,7 @@ export const nb = {
     ],
     whereTitle: "Hvor dataene lagres",
     where:
-      "Dataene lagres hos Supabase i EU (Frankfurt). Bakgrunnskartet hentes fra OpenFreeMap, som da ser " +
+      "Dataene lagres hos Supabase i EU (Irland). Bakgrunnskartet hentes fra OpenFreeMap, som da ser " +
       "IP-adressen din, slik alle kartfliser krever.",
     rightsTitle: "Dine rettigheter",
     rights:

@@ -157,7 +157,8 @@ Regler:
 - `country` utledes i `save-apiary` med polygoner i `supabase/functions/_shared/countryPolygons.ts` (Natural Earth,
   generert av `scripts/build-country-polygons.mjs`). Posisjoner utenfor Norge og Danmark avvises
   (`outside_supported_countries`).
-- Velg region Frankfurt (eu-central-1), ikke Stockholm: regional kjøring av Edge Functions finnes ikke i Stockholm.
+- Supabase-prosjektet ligger i Irland (eu-west-1, ref `ygpwfsxhevsjiozjprqj`), besluttet 2026-12-03. Ikke Stockholm:
+  regional kjøring av Edge Functions finnes ikke der.
 - Bruk betalt plan (Pro) før lansering: gratisprosjekter pauses ved lav aktivitet, og tjenesten er sesongbasert.
 
 ## Offentlig aggregat

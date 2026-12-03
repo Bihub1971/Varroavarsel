@@ -63,11 +63,14 @@ Etter hver migrasjon:
 supabase db advisors --type all --level warn
 ```
 
-## Koble til skyprosjektet (Frankfurt, eu-central-1)
+## Skyprosjektet (Irland, eu-west-1)
+
+Prosjekt-ref: `ygpwfsxhevsjiozjprqj`. Migrasjoner og `save-apiary` er deployet 2026-12-03.
+Oppdatering etter nye migrasjoner eller endret funksjon:
 
 ```sh
-supabase link --project-ref <project-ref>
-supabase db push                              # kjører migrasjonene
+supabase link --project-ref ygpwfsxhevsjiozjprqj
+supabase db push --remote                     # kjører nye migrasjoner (uten --remote: lokal database)
 supabase functions deploy save-apiary
 supabase db advisors --remote --type all      # Security Advisor
 ```
