@@ -228,7 +228,9 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
   `BREVO_API_KEY`, `REMINDERS_CRON_SECRET`, `REMINDERS_SENDER_EMAIL`, `SITE_URL`. Aldri i koden eller repoet.
   Lokalt brukes Mailpit (`supabase/functions/.env`, git-ignorert); uten nøkkel blir det tørrkjøring.
 - Avmelding: lenke til `/avmeld?token=…` (krever et klikk) og `List-Unsubscribe`-header.
-- Ukentlig `brevo-keepalive` (mandag 07 UTC) holder API-nøkkelen aktiv. Resultat i `service_checks`; ved feil
+- Ukentlig `brevo-keepalive` (mandag 07 UTC) holder API-nøkkelen aktiv med `GET /v3/smtp/templates?limit=1` (nøkkelen
+  har bare «Transactional email», og det skal den fortsatt ha). Varsel: 401 = må fornyes, 403 permission_denied =
+  mangler tilgang, ellers mulig midlertidig feil. Resultat i `service_checks`; ved feil
   e-post til behandlingsansvarlig via Brevo SMTP port 465 (`BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY`), ikke via API-et.
 
 ## Språk og land

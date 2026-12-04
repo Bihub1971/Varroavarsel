@@ -16,7 +16,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkBrevo, keepaliveAlert, testAlert } from "../_shared/brevoKeepalive.ts";
+import { checkBrevo, failureKind, keepaliveAlert, testAlert } from "../_shared/brevoKeepalive.ts";
 import { sendMail } from "../_shared/smtp.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -82,7 +82,12 @@ Deno.serve(async (req) => {
   }
 
   if (!result.ok) {
-    console.error(`BREVO KEEPALIVE FAILED: ${result.detail}. The Brevo API key may need to be renewed.`);
+    const hint = {
+      invalid_key: "The Brevo API key is invalid or expired and must be renewed.",
+      missing_permission: "The Brevo API key works but lacks access to the keepalive call: check its permissions.",
+      other: "Possibly a temporary error.",
+    }[failureKind(result)];
+    console.error(`BREVO KEEPALIVE FAILED: ${result.detail}. ${hint}`);
     try {
       const a = keepaliveAlert(result, new Date());
       await sendAlert(a.subject, a.text);
