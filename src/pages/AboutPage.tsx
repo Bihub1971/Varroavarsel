@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { formatNumber, PRIVACY_POLICY_VERSION, STATUS_COLORS, summarizeThresholds } from "../lib/labels";
@@ -70,11 +70,12 @@ export default function AboutPage() {
       .then(({ data }) => setThresholds((data ?? []) as Threshold[]));
   }, []);
 
+  // Scroll to #section on arrival and when the hash changes (footer link while on this page). Again once the
+  // thresholds table has loaded, since it moves the sections below it.
+  const { hash } = useLocation();
   useEffect(() => {
-    if (window.location.hash) {
-      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-    }
-  }, []);
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, thresholds.length]);
 
   const rows = summarizeThresholds(thresholds);
   const statuses: CellStatus[] = ["green", "orange", "red", "insufficient"];
@@ -187,6 +188,15 @@ export default function AboutPage() {
       <section id="slett-konto">
         <h2 className="mb-2 text-xl font-semibold">{t.about.deleteTitle}</h2>
         <DeleteAccount />
+      </section>
+
+      <section id="bidra">
+        <h2 className="mb-2 text-xl font-semibold">{t.about.supportTitle}</h2>
+        <div className="space-y-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+          {t.about.support.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
       </section>
     </article>
   );

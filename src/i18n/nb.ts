@@ -667,6 +667,9 @@ export const nb = {
     insufficient: "Færre enn 3 birøktere har meldt inn tap i denne ruta for perioden.",
   },
 
+  footer: {
+    support: "Støtt arbeidet",
+  },
   feedback: {
     title: "Har du innspill til Varroavarsel?",
     intro: "Forslag, feil du har funnet eller spørsmål om personvern. Vi leser alt.",
@@ -791,6 +794,14 @@ export const nb = {
     deleteButton: "Slett konto og alle data",
     deleting: "Sletter …",
     deleteError: "Noe gikk galt. Prøv igjen eller kontakt oss.",
+    supportTitle: "Vil du bidra?",
+    support: [
+      "Varroavarsel er gratis og uten reklame. Drift av database, e-post og domene koster rundt 3 500 kr i året, " +
+        "og utviklingen gjøres frivillig.",
+      "Vil du bidra, finnes det en Vipps-boks som deles med bikunnskap.org: Søk opp Bikunnskap (boksen har koden " +
+        "3487SC) og velg beløp selv.",
+      "Helt frivillig, og alle får nøyaktig samme tjeneste uansett. Alt som kommer inn, går til driften.",
+    ],
   },
 };
 

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import PolicyNotice from "./PolicyNotice";
 import { useAuth } from "../lib/auth";
 import { t } from "../i18n";
 
 // Below lg the menu is a button with a dropdown list (the nav has too many items for one row).
+// The footer (link to the support section on About) is not shown on the map or on the forms.
+const NO_FOOTER = ["/", "/logg-inn", "/meld-inn", "/meld-inn-tap", "/mine-bigarder", "/mine-bigarder/importer"];
+
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `block rounded px-3 py-2.5 text-base font-medium lg:px-2.5 lg:py-2 lg:text-sm ${
     isActive ? "bg-honey-100 text-honey-700" : "text-stone-700 hover:bg-stone-100"
@@ -86,6 +89,13 @@ export default function Layout() {
       <PolicyNotice />
       <main className="flex-1 overflow-auto">
         <Outlet />
+        {!NO_FOOTER.includes(location.pathname) && (
+          <footer className="mx-auto max-w-2xl px-4 pb-6 pt-2 text-center text-sm sm:px-6">
+            <Link to="/om#bidra" className="text-stone-500 underline hover:text-honey-700">
+              {t.footer.support}
+            </Link>
+          </footer>
+        )}
       </main>
     </div>
   );
