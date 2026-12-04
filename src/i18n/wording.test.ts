@@ -10,6 +10,7 @@ const ADVICE: RegExp[] = [
   /behandlings(?:grense|terskel)|tiltaksgrense/iu,
   /\bvurder\w*\s+(?:å\s+)?behandl/iu, // "vurder behandling"
   /\btid(?:spunkt)?\s+for\s+(?:å\s+)?behandl/iu, // "riktig tidspunkt for behandling"
+  /\bfølg\s+med\b/iu, // "Moderat middtrykk – følg med"
   /(?<!ingen\s)\banbefal\w*\s+(?:å\s+|om\s+)?behandl/iu, // "anbefaler behandling" (not "ingen anbefaling om behandling")
 ];
 const advice = (s: string) => ADVICE.find((re) => re.test(s));
@@ -34,7 +35,8 @@ function texts(v: unknown, path = "", out: { path: string; text: string }[] = []
 describe("colours are not treatment advice", () => {
   it("the patterns catch advice and allow the neutral texts", () => {
     for (const bad of ["Høyt middtrykk – vurder behandling", "Bifolket bør behandles", "over behandlingsgrensen",
-      "riktig tidspunkt for behandling", "Vi anbefaler behandling", "du må behandle nå"])
+      "riktig tidspunkt for behandling", "Vi anbefaler behandling", "du må behandle nå",
+      "Moderat middtrykk – følg med"])
       expect(advice(bad), bad).toBeDefined();
     for (const ok of [nb.about.colorsNote, "Nedfall etter behandling", "bifolk som behandles mot varroa",
       "Tegn på reinvasjon etter behandling", "Registrer behandling (valgfritt)"])
