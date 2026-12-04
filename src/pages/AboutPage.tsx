@@ -9,7 +9,7 @@ import { t } from "../i18n";
 
 // Data controller and contact (not translated).
 const CONTROLLER = "Eikely Honning AS";
-const CONTACT_EMAIL = "marc@eikelyhonning.com";
+const CONTACT_EMAIL = "kontakt@varroavarsel.org";
 
 function DeleteAccount() {
   const { session, signOut } = useAuth();

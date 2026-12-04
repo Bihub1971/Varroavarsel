@@ -20,7 +20,7 @@ import { checkBrevo, failureKind, keepaliveAlert, testAlert } from "../_shared/b
 import { sendMail } from "../_shared/smtp.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
-const DEFAULT_ALERT_EMAIL = "marc@eikelyhonning.com"; // data controller contact (also on the About page)
+const DEFAULT_ALERT_EMAIL = "marc@eikelyhonning.com"; // operator alerts; the public contact on the About page is separate
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
