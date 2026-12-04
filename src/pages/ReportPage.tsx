@@ -4,6 +4,8 @@ import { supabase } from "../lib/supabase";
 import { COUNT_METHOD_INPUT, formatDate, todayIso } from "../lib/labels";
 import { t } from "../i18n";
 import { FIELD, PRIMARY, SelectField, Step, StickyActions } from "../components/FormStep";
+import ManagementNotice from "../components/ManagementNotice";
+import { isTreatment } from "../lib/management";
 import type { Apiary, CountMethod, TreatmentMethod } from "../lib/types";
 
 type ApiaryOption = Pick<Apiary, "id" | "name" | "management">;
@@ -25,6 +27,7 @@ export default function ReportPage() {
   const [tProduct, setTProduct] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [mgmtNotice, setMgmtNotice] = useState<{ apiaryId: string; name: string; method: TreatmentMethod; start: string } | null>(null);
 
   useEffect(() => {
     supabase
@@ -54,6 +57,7 @@ export default function ReportPage() {
       return;
     }
     setState("saving");
+    setMgmtNotice(null);
 
     const { error: countError } = await supabase.from("mite_counts").insert({
       apiary_id: apiaryId,
@@ -82,6 +86,11 @@ export default function ReportPage() {
         setState("error");
         setError(t.report.treatmentError);
         return;
+      }
+      const apiary = apiaries?.find((a) => a.id === apiaryId);
+      if (apiary?.management === "treatment_free" && isTreatment(tMethod)) {
+        const index = apiaries!.indexOf(apiary);
+        setMgmtNotice({ apiaryId, name: apiary.name || t.report.apiaryFallback(index + 1), method: tMethod, start: tStart });
       }
     }
 
@@ -240,6 +249,17 @@ export default function ReportPage() {
               {t.report.saved}{" "}
               <Link to="/min-side" className="font-medium underline">{t.report.seeMySide}</Link>
             </p>
+          )}
+          {mgmtNotice && (
+            <ManagementNotice
+              apiaryId={mgmtNotice.apiaryId}
+              apiaryName={mgmtNotice.name}
+              method={mgmtNotice.method}
+              startedOn={mgmtNotice.start}
+              onChanged={() =>
+                setApiaries((list) => list && list.map((a) => (a.id === mgmtNotice.apiaryId ? { ...a, management: "treated" } : a)))
+              }
+            />
           )}
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</p>}
         </div>

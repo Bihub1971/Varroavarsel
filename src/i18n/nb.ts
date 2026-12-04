@@ -147,6 +147,19 @@ export const nb = {
     basis:
       "Fargene bygger på grenser for bifolk som behandles mot varroa. De er ikke en anbefaling om å behandle. " +
       "Behandlingsfrie bifolk kan ha andre forløp.",
+    definitionTitle: "Hva betyr behandlingsfri drift?",
+    definition:
+      "Behandlingsfri drift betyr at bigården ikke har fått noen behandling med organiske syrer (maursyre, " +
+      "oksalsyre, melkesyre), tymol eller andre varroamidler de siste 12 månedene, uansett hva behandlingen var " +
+      "ment mot. Biotekniske tiltak som yngelstopp og fjerning av droneyngel regnes ikke som behandling.",
+    changeNotice: (apiary: string, treatment: string, date: string) =>
+      `«${apiary}» er registrert med behandlingsfri drift, men har fått ${treatment.toLowerCase()} (${date}). ` +
+      "Da passer driftsformen «Behandler mot varroa» bedre, og vi foreslår at du endrer den. I statistikken regnes " +
+      "bigården uansett ikke som behandlingsfri i 12 måneder fra behandlingen.",
+    changeButton: "Endre til «Behandler mot varroa»",
+    changed: (apiary: string) => `Driftsformen for «${apiary}» er endret til «Behandler mot varroa».`,
+    changeError: "Kunne ikke endre driftsformen. Prøv igjen fra Mine bigårder.",
+    importBadge: "Bigården er merket behandlingsfri",
     linkShort: "Om behandlingsfrie bifolk (bikunnskap.org)",
     articlesTitle: "Les mer om behandlingsfrie bifolk på bikunnskap.org:",
     articles: [

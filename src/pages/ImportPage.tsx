@@ -18,6 +18,11 @@ import {
 } from "../lib/csvImport";
 import { t } from "../i18n";
 import { PRIMARY, SECONDARY, Step } from "../components/FormStep";
+import ManagementNotice from "../components/ManagementNotice";
+import { isTreatment } from "../lib/management";
+import type { TreatmentMethod } from "../lib/types";
+
+type MgmtNotice = { apiaryId: string; name: string; method: TreatmentMethod; start: string };
 
 type SaveResult = { inserted_counts: number; inserted_treatments: number; skipped_counts: unknown[]; skipped_treatments: unknown[] };
 
@@ -43,6 +48,7 @@ export default function ImportPage() {
   const [unknownNames, setUnknownNames] = useState<{ key: string; name: string }[]>([]);
   const [state, setState] = useState<"idle" | "reading" | "saving" | "error">("idle");
   const [saved, setSaved] = useState<SaveResult | null>(null);
+  const [mgmtNotices, setMgmtNotices] = useState<MgmtNotice[]>([]);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const step2 = useRef<HTMLDivElement>(null);
@@ -59,7 +65,7 @@ export default function ImportPage() {
   useEffect(() => {
     supabase
       .from("apiaries")
-      .select("id, name")
+      .select("id, name, management")
       .order("created_at")
       .then(({ data }) => setApiaries((data ?? []) as ApiaryRef[]));
     loadExisting();
@@ -111,6 +117,7 @@ export default function ImportPage() {
   const errorRows = plan ? plan.rows.filter((r) => r.errors.length > 0) : [];
   const warningRows = plan ? plan.rows.filter((r) => r.warnings?.length && r.errors.length === 0) : [];
   const apiaryName = (id: string) => apiaries?.find((a) => a.id === id)?.name ?? "";
+  const isFree = (id: string) => apiaries?.find((a) => a.id === id)?.management === "treatment_free";
   const blocked = unresolvedCount > 0 ? t.csvImport.blockedUnknown(unresolvedCount) : newItems === 0 ? t.csvImport.nothingNew : null;
 
   async function save() {
@@ -122,6 +129,15 @@ export default function ImportPage() {
       return;
     }
     setSaved(data as SaveResult);
+    // One suggestion per treatment-free apiary that got a treatment (latest one), as in the report form.
+    const notices = new Map<string, MgmtNotice>();
+    for (const x of plan?.treatments ?? [])
+      if (x.status === "new" && isFree(x.apiaryId) && isTreatment(x.method)) {
+        const prev = notices.get(x.apiaryId);
+        if (!prev || x.start > prev.start)
+          notices.set(x.apiaryId, { apiaryId: x.apiaryId, name: apiaryName(x.apiaryId), method: x.method, start: x.start });
+      }
+    setMgmtNotices([...notices.values()]);
     reset();
     await loadExisting();
     top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); // <main> is the scroll container
@@ -145,6 +161,22 @@ export default function ImportPage() {
             ✓ {t.csvImport.saved(saved.inserted_counts, saved.inserted_treatments, saved.skipped_counts.length + saved.skipped_treatments.length)}
           </p>
           {saved.inserted_counts > 0 && <p className="mt-1 text-sm text-emerald-900">{t.report.saved}</p>}
+          {mgmtNotices.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {mgmtNotices.map((n) => (
+                <ManagementNotice
+                  key={n.apiaryId}
+                  apiaryId={n.apiaryId}
+                  apiaryName={n.name}
+                  method={n.method}
+                  startedOn={n.start}
+                  onChanged={() =>
+                    setApiaries((list) => list && list.map((a) => (a.id === n.apiaryId ? { ...a, management: "treated" } : a)))
+                  }
+                />
+              ))}
+            </div>
+          )}
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Link to="/min-side" className={PRIMARY}>{t.csvImport.seeMySide}</Link>
             <button
@@ -382,7 +414,14 @@ export default function ImportPage() {
                           </td>
                           <td className={td}>{t.csvImport.period(formatDate(x.start), x.end ? formatDate(x.end) : null)}</td>
                           <td className={`${td} text-stone-500`}>{x.lines.join(", ")}</td>
-                          <td className={`${td} ${STATUS_CLASS[x.status]}`}>{t.csvImport.status[x.status]}</td>
+                          <td className={`${td} ${STATUS_CLASS[x.status]}`}>
+                            {t.csvImport.status[x.status]}
+                            {x.status === "new" && isFree(x.apiaryId) && isTreatment(x.method) && (
+                              <span className="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                                {t.treatmentFree.importBadge}
+                              </span>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

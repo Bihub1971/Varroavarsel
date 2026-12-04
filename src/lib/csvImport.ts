@@ -250,7 +250,7 @@ export function readImportFile(text: string, today: string, bytes = new Blob([te
 // Apiaries
 // ---------------------------------------------------------------------------
 
-export type ApiaryRef = { id: string; name: string | null };
+export type ApiaryRef = { id: string; name: string | null; management?: "treated" | "treatment_free" };
 
 /** Apiary id per name in the file (by nameKey), or undefined when no apiary has that name. */
 export function matchApiaries(rows: ParsedRow[], apiaries: ApiaryRef[]): Map<string, string | undefined> {

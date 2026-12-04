@@ -92,6 +92,9 @@ export default function AboutPage() {
         <div className="mb-3 space-y-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
           <p>{t.about.colorsNote}</p>
           <p>{t.treatmentFree.basis}</p>
+          <p>
+            <span className="font-medium">{t.treatmentFree.definitionTitle}</span> {t.treatmentFree.definition}
+          </p>
           <p className="text-sm">{t.treatmentFree.articlesTitle}</p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {t.treatmentFree.articles.map((a) => (

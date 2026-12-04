@@ -247,6 +247,34 @@ describe("national statistics by management", () => {
     expect((await db.query("select * from private.management_counts(2026, '2026-09-01')")).rows).toHaveLength(1);
   });
 
+  it("a marked treatment-free apiary treated in the 12 months before the count counts as treated", async () => {
+    await group("treated", 10, 2);
+    await group("treatment_free", 10, 4);
+    expect(await counts()).toHaveLength(1);
+    const { rows } = await db.query("select id from public.apiaries where management = 'treatment_free' limit 1");
+    // Brood break and drone brood removal are not treatments.
+    await db.query("insert into public.treatments (apiary_id, method, started_on, ended_on) values ($1, 'brood_break', '2026-06-01', '2026-06-25'), ($1, 'drone_brood_removal', '2026-05-01', null)", [rows[0].id]);
+    expect(await counts()).toHaveLength(1);
+    // Oxalic acid in the winter before: now only 9 treatment-free beekeepers, and the treated median shifts.
+    await db.query("insert into public.treatments (apiary_id, method, started_on, ended_on) values ($1, 'oxalic_drip', '2025-12-10', '2025-12-10')", [rows[0].id]);
+    expect(await counts()).toEqual([]);
+  });
+
+  it.each([
+    ["oxalic_drip", "2025-08-12", "2025-08-12", false], // exactly 12 months before: no longer counts
+    ["oxalic_drip", "2025-08-13", "2025-08-13", true],
+    ["formic", "2025-07-20", "2025-08-20", true], // ended within the 12 months
+    ["thymol", "2026-08-13", "2026-09-01", false], // started after the count
+    ["other", "2026-05-01", null, true],
+    ["brood_break", "2026-07-01", "2026-07-25", false],
+    ["drone_brood_removal", "2026-05-01", null, false],
+  ])("treated_within_year: %s %s-%s before 2026-08-12 -> %s", async (method, start, end, expected) => {
+    const a = await apiary(await user(), "treatment_free");
+    await db.query("insert into public.treatments (apiary_id, method, started_on, ended_on) values ($1, $2, $3, $4)", [a, method, start, end]);
+    const { rows } = await db.query("select private.treated_within_year($1, '2026-08-12') as t, private.effective_management($1, 'treatment_free', '2026-08-12') as m", [a]);
+    expect(rows[0]).toEqual({ t: expected, m: expected ? "treated" : "treatment_free" });
+  });
+
   it("losses: only after publication and with 10 + 10 beekeepers", async () => {
     await setToday("2026-11-15");
     for (const [management, lost] of [["treated", 1], ["treatment_free", 3]] as const)
@@ -260,7 +288,12 @@ describe("national statistics by management", () => {
     const q = (asOf: string) => db.query("select * from private.management_losses('2026/2027', 'autumn', $1)", [asOf]);
     expect((await q("2026-12-31")).rows).toEqual([]);
     expect((await q("2027-01-01")).rows).toEqual([{ country: "NO", treated_loss_pct: 10, treatment_free_loss_pct: 30 }]);
-    await db.query("delete from public.colony_losses where apiary_id = (select id from public.apiaries where management = 'treatment_free' limit 1)");
+    // A summer treatment (before the end of the autumn period) moves one apiary to the treated group.
+    const free = (await db.query("select id from public.apiaries where management = 'treatment_free' limit 1")).rows[0].id;
+    await db.query("insert into public.treatments (apiary_id, method, started_on, ended_on) values ($1, 'formic', '2026-08-01', '2026-08-08')", [free]);
+    expect((await q("2027-01-01")).rows).toEqual([]);
+    await db.query("delete from public.treatments where apiary_id = $1", [free]);
+    await db.query("delete from public.colony_losses where apiary_id = $1", [free]);
     expect((await q("2027-01-01")).rows).toEqual([]);
   });
 

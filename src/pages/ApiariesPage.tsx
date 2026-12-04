@@ -3,8 +3,11 @@ import { Link } from "react-router-dom";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { cellFor } from "../lib/h3";
-import type { Apiary, ApiaryManagement } from "../lib/types";
+import type { Apiary, ApiaryManagement, TreatmentMethod } from "../lib/types";
 import PickerMap from "../components/PickerMap";
+import ManagementNotice from "../components/ManagementNotice";
+import { breakingTreatment, type TreatmentRef } from "../lib/management";
+import { todayIso } from "../lib/labels";
 import { t } from "../i18n";
 
 type Draft = {
@@ -36,15 +39,21 @@ export default function ApiariesPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [treatments, setTreatments] = useState<TreatmentRef[]>([]);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("apiaries")
-      .select("id, name, lat, lng, h3_cell, country, colony_count, management, created_at")
-      .order("created_at");
+    const [{ data, error }, tr] = await Promise.all([
+      supabase
+        .from("apiaries")
+        .select("id, name, lat, lng, h3_cell, country, colony_count, management, created_at")
+        .order("created_at"),
+      supabase.from("treatments").select("apiary_id, method, started_on, ended_on"),
+    ]);
     if (error) setError(t.apiaries.loadError);
     setApiaries((data ?? []) as Apiary[]);
+    setTreatments((tr.data ?? []) as TreatmentRef[]);
   }, []);
+  const today = todayIso();
 
   useEffect(() => {
     load();
@@ -118,6 +127,20 @@ export default function ApiariesPage() {
           {apiaries.length === 0 && <li className="p-4 text-stone-600">{t.apiaries.none}</li>}
           {apiaries.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
+              {(() => {
+                const hit = a.management === "treatment_free" ? breakingTreatment(treatments, a.id, today) : null;
+                return hit ? (
+                  <div className="order-last w-full">
+                    <ManagementNotice
+                      apiaryId={a.id}
+                      apiaryName={a.name || t.apiaries.unnamed}
+                      method={hit.method as TreatmentMethod}
+                      startedOn={hit.started_on}
+                      onChanged={load}
+                    />
+                  </div>
+                ) : null;
+              })()}
               <div>
                 <div className="font-medium">{a.name || t.apiaries.unnamed}</div>
                 <div className="text-sm text-stone-600">
@@ -204,6 +227,9 @@ export default function ApiariesPage() {
                 </label>
               ))}
             </div>
+            <p className="mt-2 rounded bg-stone-50 px-2 py-1.5 text-xs text-stone-700">
+              <span className="font-medium">{t.treatmentFree.definitionTitle}</span> {t.treatmentFree.definition}
+            </p>
             <p className="mt-1 text-xs text-stone-600">{t.apiaries.managementHelp}</p>
           </fieldset>
           <div className="flex gap-2">
