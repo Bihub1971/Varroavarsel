@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkBrevo, keepaliveAlert } from "./brevoKeepalive.ts";
+import { checkBrevo, keepaliveAlert, testAlert } from "./brevoKeepalive.ts";
 
 const respond = (status: number, body?: unknown) => async (url: string, init: RequestInit) => {
   calls.push({ url, init });
@@ -42,5 +42,14 @@ describe("keepaliveAlert", () => {
     const a = keepaliveAlert({ ok: false, status: 503, detail: "HTTP 503" }, at);
     expect(a.subject).toBe("Varroavarsel: Brevo-sjekken feilet");
     expect(a.text).toContain("midlertidig");
+  });
+});
+
+describe("testAlert", () => {
+  it("is clearly marked as a test and reports the current API result", () => {
+    const a = testAlert({ ok: true, status: 200, detail: "ok" }, new Date("2026-12-05T08:00:00Z"));
+    expect(a.subject).toMatch(/^\[TEST\] /);
+    expect(a.text).toMatch(/^DETTE ER EN TEST\./);
+    expect(a.text).toContain("Resultat av API-sjekken nå: OK");
   });
 });

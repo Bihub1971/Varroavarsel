@@ -53,3 +53,21 @@ export function keepaliveAlert(result: CheckResult, checkedAt: Date) {
   ].join("\n");
   return { subject, text };
 }
+
+/** Clearly marked test of the alert channel (manual run only). */
+export function testAlert(result: CheckResult, checkedAt: Date) {
+  const when = checkedAt.toLocaleString("nb-NO", { timeZone: "Europe/Oslo", dateStyle: "long", timeStyle: "short" });
+  return {
+    subject: "[TEST] Varroavarsel: test av varsel-e-post (ingen feil)",
+    text: [
+      "DETTE ER EN TEST. Du trenger ikke gjøre noe.",
+      "",
+      `Den ble sendt ${when} ved en manuell kjøring av brevo-keepalive, for å kontrollere at varsler`,
+      "kommer fram via Brevo SMTP selv om API-nøkkelen skulle slutte å virke.",
+      "",
+      `Resultat av API-sjekken nå: ${result.ok ? "OK" : `FEIL (${result.detail})`}`,
+      "",
+      "Ekte varsler har emnet «Varroavarsel: Brevo-API-nøkkelen må fornyes» eller «Varroavarsel: Brevo-sjekken feilet».",
+    ].join("\n"),
+  };
+}

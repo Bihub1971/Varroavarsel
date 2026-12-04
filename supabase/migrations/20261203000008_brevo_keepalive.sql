@@ -18,7 +18,8 @@ alter table public.service_checks enable row level security;
 revoke all on public.service_checks from anon, authenticated;
 
 -- Calls brevo-keepalive next to send-reminders (same Vault URL prefix and shared secret).
-create or replace function private.run_brevo_keepalive()
+-- Run by hand with true to also send a clearly marked test e-mail through the SMTP alert channel.
+create or replace function private.run_brevo_keepalive(send_test_email boolean default false)
 returns void
 language plpgsql
 security definer
@@ -38,13 +39,13 @@ begin
   perform net.http_post(
     url := fn_url,
     headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || secret),
-    body := '{}'::jsonb,
+    body := jsonb_build_object('test', coalesce(send_test_email, false)),
     timeout_milliseconds := 60000
   );
 end;
 $$;
 
-revoke execute on function private.run_brevo_keepalive() from public, anon, authenticated;
+revoke execute on function private.run_brevo_keepalive(boolean) from public, anon, authenticated;
 
 -- Mondays 07:00 UTC.
 select cron.schedule('brevo-keepalive', '0 7 * * 1', 'select private.run_brevo_keepalive()');

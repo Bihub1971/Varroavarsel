@@ -16,7 +16,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkBrevo, keepaliveAlert } from "../_shared/brevoKeepalive.ts";
+import { checkBrevo, keepaliveAlert, testAlert } from "../_shared/brevoKeepalive.ts";
 import { sendMail } from "../_shared/smtp.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -59,8 +59,27 @@ Deno.serve(async (req) => {
   const auth = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!safeEqual(auth, env("REMINDERS_CRON_SECRET"))) return json({ error: "unauthorized" }, 401);
 
+  // {"test": true} (private.run_brevo_keepalive(true), run by hand) also sends a clearly marked test e-mail
+  // through the alert channel, so the SMTP path can be checked without breaking the API key.
+  const body = await req.json().catch(() => ({}));
+  const test = body?.test === true;
+
   const result = await checkBrevo(fetch, env("BREVO_API_BASE") || "https://api.brevo.com/v3", env("BREVO_API_KEY"));
   let alert: "not_needed" | "sent" | "failed" = "not_needed";
+  let testMail: "sent" | "failed" | undefined;
+  let testError = "";
+
+  if (test) {
+    try {
+      const a = testAlert(result, new Date());
+      await sendAlert(a.subject, a.text);
+      testMail = "sent";
+    } catch (err) {
+      testMail = "failed";
+      testError = (err as Error).message.slice(0, 300);
+      console.error(`BREVO KEEPALIVE TEST E-MAIL FAILED: ${testError}`);
+    }
+  }
 
   if (!result.ok) {
     console.error(`BREVO KEEPALIVE FAILED: ${result.detail}. The Brevo API key may need to be renewed.`);
@@ -85,6 +104,18 @@ Deno.serve(async (req) => {
     alert,
   });
   if (error) console.error(`BREVO KEEPALIVE: could not store the result: ${error.message}`);
+  if (testMail) {
+    const { error: e2 } = await admin.from("service_checks").insert({
+      check_name: "smtp_alert_test",
+      ok: testMail === "sent",
+      detail: testMail === "sent" ? "test e-mail accepted by the SMTP server" : testError,
+      alert: testMail,
+    });
+    if (e2) console.error(`BREVO KEEPALIVE: could not store the test result: ${e2.message}`);
+  }
 
-  return json({ ok: result.ok, status: result.status, detail: result.detail, alert }, result.ok ? 200 : 502);
+  return json(
+    { ok: result.ok, status: result.status, detail: result.detail, alert, ...(testMail ? { test_mail: testMail } : {}) },
+    result.ok ? 200 : 502,
+  );
 });
