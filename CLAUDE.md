@@ -258,6 +258,14 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
   mangler tilgang, ellers mulig midlertidig feil. Resultat i `service_checks`; ved feil
   e-post til behandlingsansvarlig via Brevo SMTP port 465 (`BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY`), ikke via API-et.
 
+### Innspill fra brukerne
+- Skjema nederst på Min side (`FeedbackForm`): tekst (maks 2000 tegn), valgfri kategori (`suggestion`, `bug`,
+  `privacy`, `other`). Tabellen `feedback`: innloggede kan bare sette inn egne rader, ingen kan lese via API-et
+  (bare service_role). Maks 5 per bruker per 24 timer (trigger, hint `feedback_rate_limit`). Slettes med kontoen.
+- Edge Function `notify-feedback` (kalles av nettsiden med brukerens JWT) sender brukerens usendte innspill til
+  kontakt@varroavarsel.org via Brevo-API-et og setter `notified_at`. Brukerens e-post bare som svaradresse, aldri i
+  emnet. Om-siden har en mailto-lenke for feil og personvern uten innlogging.
+
 ## Språk og land
 
 - All tekst i brukergrensesnittet ligger i `src/i18n/nb.ts`. Komponenter bruker `t.…` fra `src/i18n`, aldri

@@ -176,6 +176,12 @@ export default function AboutPage() {
         <p>
           {CONTROLLER} · <a className="text-honey-700 underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </p>
+        <h3 id="meld-fra" className="mt-3 font-semibold">{t.about.reportTitle}</h3>
+        <p>
+          {t.about.reportText}
+          <a className="text-honey-700 underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          {t.about.reportSuffix}
+        </p>
       </section>
 
       <section id="slett-konto">

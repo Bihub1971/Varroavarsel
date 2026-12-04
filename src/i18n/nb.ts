@@ -667,6 +667,23 @@ export const nb = {
     insufficient: "Færre enn 3 birøktere har meldt inn tap i denne ruta for perioden.",
   },
 
+  feedback: {
+    title: "Har du innspill til Varroavarsel?",
+    intro: "Forslag, feil du har funnet eller spørsmål om personvern. Vi leser alt.",
+    category: "Kategori (valgfritt)",
+    noCategory: "Velg kategori",
+    categories: { suggestion: "Forslag", bug: "Feil", privacy: "Personvern", other: "Annet" },
+    message: "Innspill",
+    counter: (n: number, max: number) => `${n} / ${max} tegn`,
+    privacyNote:
+      "Innspillet leses bare av behandlingsansvarlig og sendes på e-post med adressen din som svaradresse, slik at " +
+      "vi kan svare deg.",
+    submit: "Send innspill",
+    sending: "Sender …",
+    sent: "Takk! Innspillet ditt er sendt.",
+    limit: "Du kan sende høyst 5 innspill per døgn. Prøv igjen senere, eller skriv til kontakt@varroavarsel.org.",
+    error: "Noe gikk galt, og innspillet ble ikke sendt. Prøv igjen.",
+  },
   about: {
     title: "Om Varroavarsel",
     intro:
@@ -714,7 +731,8 @@ export const nb = {
       text:
         "Du kan nå oppgi driftsform for bigårdene dine (behandler mot varroa eller behandlingsfri drift). " +
         "Driftsformen er bare synlig for deg, vises aldri på kartet og brukes bare i statistikk for hele landet " +
-        "når minst 10 behandlingsfrie og 10 andre birøktere har meldt inn. Du trenger ikke å godta noe på nytt.",
+        "når minst 10 behandlingsfrie og 10 andre birøktere har meldt inn. Du kan også sende innspill fra Min " +
+        "side; de leses bare av behandlingsansvarlig. Du trenger ikke å godta noe på nytt.",
       read: "Les personvernerklæringen",
       close: "OK",
     },
@@ -727,6 +745,7 @@ export const nb = {
       "Høst- og vintertap du melder inn, med tegn og mistenkte årsaker.",
       "Om du vil ha e-postpåminnelser (også månedlig påminnelse), når du slo dem på, og hvilke påminnelser som er " +
         "sendt (bigård og dato).",
+      "Innspill du sender fra Min side (tekst, kategori og tidspunkt).",
       "Tidspunktet da du godtok denne personvernerklæringen.",
     ],
     visibleTitle: "Hvem som ser hva",
@@ -740,13 +759,16 @@ export const nb = {
       "En rute vises bare når minst 3 ulike birøktere har meldt inn. Ellers forblir den grå.",
       "Tapskartet viser per rute bare tap i prosent, «3+», «5+» eller «10+» birøktere og andel innmeldinger med " +
         "mistenkt varroa/virus (avrundet), også her med minst 3 birøktere, og først etter at innmeldingen er stengt.",
+      "Innspill leses bare av behandlingsansvarlig. De sendes på e-post til " +
+        "kontakt@varroavarsel.org med e-postadressen din som svaradresse, slik at vi kan svare deg. De vises aldri " +
+        "offentlig og slettes sammen med kontoen din.",
       "Vi bruker ikke analyseverktøy, sporing eller annonser.",
     ],
     whereTitle: "Hvor dataene lagres",
     where:
       "Dataene lagres hos Supabase i EU (Irland). E-post (innloggingslenker og påminnelser) sendes via " +
       "Brevo SAS, 17 rue de Salneuve, 75017 Paris, Frankrike (RCS Paris 498 019 298), som behandler " +
-      "e-postadressen din og innholdet i e-posten på våre vegne. " +
+      "e-postadressen din og innholdet i e-posten på våre vegne (også innspill du sender). " +
       "Påminnelser inneholder navnet du har gitt bigården. Bakgrunnskartet hentes fra OpenFreeMap, som da ser " +
       "IP-adressen din, slik alle kartfliser krever.",
     rightsTitle: "Dine rettigheter",
@@ -754,10 +776,14 @@ export const nb = {
       "Du kan når som helst slette kontoen din og alle data selv, nederst på denne siden. Du kan også be om innsyn " +
       "eller retting ved å kontakte oss.",
     controllerTitle: "Behandlingsansvarlig og kontakt",
+    reportTitle: "Meld fra om feil eller personvern",
+    reportText:
+      "Alle kan melde fra om feil eller spørsmål om personvern, også uten å logge inn. Send en e-post til ",
+    reportSuffix: ". Er du innlogget, kan du også bruke skjemaet for innspill nederst på Min side.",
     deleteTitle: "Slett konto",
     deleteLoginFirst: "Logg inn for å slette kontoen din og alle data.",
     deleteWarningPrefix:
-      "Sletter kontoen din, alle bigårder, tellinger, behandlinger, tapstall, påminnelser og samtykkene dine for godt. Dette kan " +
+      "Sletter kontoen din, alle bigårder, tellinger, behandlinger, tapstall, påminnelser, innspill og samtykkene dine for godt. Dette kan " +
       "ikke angres. Skriv ",
     deleteWarningSuffix: " for å bekrefte.",
     deleteWord: "SLETT",

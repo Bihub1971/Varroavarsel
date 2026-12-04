@@ -14,6 +14,7 @@ import type { Apiary, CellStatus, CountMethod, PublicCell, Threshold } from "../
 import CountChart from "../components/CountChart";
 import AreaHexes from "../components/AreaHexes";
 import ReminderSettings from "../components/ReminderSettings";
+import FeedbackForm from "../components/FeedbackForm";
 import MonthStrip from "../components/MonthStrip";
 import { cellHistory, completedMonths, currentSeasonYear, seasonMonths, type HistoryRow } from "../lib/history";
 import { t } from "../i18n";
@@ -97,6 +98,9 @@ export default function MySidePage() {
         <Link to="/mine-bigarder" className="rounded bg-honey-600 px-4 py-2 font-medium text-white">
           {t.apiaries.add}
         </Link>
+        <div className="mt-8">
+          <FeedbackForm />
+        </div>
       </div>
     );
   }
@@ -266,6 +270,7 @@ export default function MySidePage() {
       )}
 
       <ReminderSettings />
+      <FeedbackForm />
     </div>
   );
 }

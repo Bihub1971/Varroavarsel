@@ -443,6 +443,13 @@ verify_jwt = false
 import_map = "./functions/send-reminders/deno.json"
 entrypoint = "./functions/send-reminders/index.ts"
 
+[functions.notify-feedback]
+enabled = true
+# Called by the site with the user's JWT; the function verifies it itself (as save-apiary does).
+verify_jwt = false
+import_map = "./functions/notify-feedback/deno.json"
+entrypoint = "./functions/notify-feedback/index.ts"
+
 [functions.brevo-keepalive]
 enabled = true
 # Called by pg_cron with the shared secret (checked in the function), not with a user JWT.

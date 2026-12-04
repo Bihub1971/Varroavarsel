@@ -1,12 +1,12 @@
 import { t } from "../i18n";
 import type { CellStatus, CountMethod, Threshold } from "./types";
 
-export const PRIVACY_POLICY_VERSION = "2026-12-04";
+export const PRIVACY_POLICY_VERSION = "2026-12-04.2";
 /**
  * Versions whose consent still holds. A newer version that only adds information (announced with a short
  * notice after login, see PolicyNotice) is appended here instead of asking everyone to consent again.
  */
-export const ACCEPTED_CONSENT_VERSIONS = ["2026-12-03.2", PRIVACY_POLICY_VERSION];
+export const ACCEPTED_CONSENT_VERSIONS = ["2026-12-03.2", "2026-12-04", PRIVACY_POLICY_VERSION];
 
 // Checked for colour vision deficiency (dataviz validator: all pairs ΔE >= 10.7 deutan/protan,
 // lightness band and chroma pass). Status is always also given in text (legend, popups).
