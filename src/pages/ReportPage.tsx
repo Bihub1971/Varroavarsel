@@ -6,7 +6,7 @@ import { t } from "../i18n";
 import { FIELD, PRIMARY, SelectField, Step, StickyActions } from "../components/FormStep";
 import type { Apiary, CountMethod, TreatmentMethod } from "../lib/types";
 
-type ApiaryOption = Pick<Apiary, "id" | "name">;
+type ApiaryOption = Pick<Apiary, "id" | "name" | "management">;
 
 export default function ReportPage() {
   const [params] = useSearchParams();
@@ -29,7 +29,7 @@ export default function ReportPage() {
   useEffect(() => {
     supabase
       .from("apiaries")
-      .select("id, name")
+      .select("id, name, management")
       .order("created_at")
       .then(({ data }) => {
         const list = (data ?? []) as ApiaryOption[];
@@ -189,6 +189,9 @@ export default function ReportPage() {
       <Step n={4} title={t.report.steps.treatment} muted={!withTreatment}>
         <details open={withTreatment} onToggle={(e) => setWithTreatment((e.target as HTMLDetailsElement).open)}>
           <summary className="cursor-pointer text-sm font-medium text-honey-700">{t.report.treatmentToggle}</summary>
+          {apiaries.find((a) => a.id === apiaryId)?.management === "treatment_free" && (
+            <p className="mt-2 text-xs text-stone-600">{t.report.treatmentFreeHint}</p>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-3">
             <label className="col-span-2 block">
               <span className={label}>{t.report.treatment}</span>

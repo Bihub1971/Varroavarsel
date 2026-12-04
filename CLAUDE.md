@@ -229,6 +229,21 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
 - Lagring via `public.import_counts(payload)` (security invoker, én transaksjon, RLS gjelder). Dubletter (samme bigård,
   dato, metode / samme behandling og start) hoppes over og rapporteres. `treatments.product` (maks 100 tegn).
 
+### Behandlingsfri drift
+- `apiaries.management` (`treated` standard, `treatment_free`), valgt i bigårdsskjemaet, bare synlig for eier. Lagres via
+  `save-apiary`; eier kan også endre kolonnen direkte.
+- Behandlingsfrie bigårder teller i trafikklyset som alle andre. Driftsform skal aldri inngå i noe offentlig resultat per
+  rute eller fylke (test: å bytte driftsform på alle bigårder gir identiske offentlige resultater).
+- Nasjonal statistikk: `public_management_counts(season_year)` (median per måned og metode) og
+  `public_management_losses(season, period)`, bare per land og bare når minst 10 ulike behandlingsfrie OG minst 10
+  ulike behandlende birøktere har meldt inn. Ingen antall returneres. Vises på «Utvikling».
+- Påminnelser etter behandling sendes ikke for behandlingsfrie bigårder. Valgfri månedlig påminnelse
+  (`reminder_settings.monthly_counts`): den 1. i mai–oktober, ikke hvis bigården er talt de siste 14 dagene.
+- Fargene bygger på grenser for bifolk som behandles og er ingen anbefaling om behandling (tegnforklaring og Om-side,
+  med lenker til bikunnskap.org). En test sperrer formuleringer som gir råd om behandling.
+- Personvernerklæring 2026-12-04: ny versjon uten nytt samtykke. Eldre godtatte versjoner står i
+  `ACCEPTED_CONSENT_VERSIONS`; de som har godtatt en eldre versjon får en kort melding (`PolicyNotice`) én gang.
+
 ### E-postpåminnelser
 - Opt-in med eget samtykke på Min side. Plan per bigård: 3 uker etter siste avsluttede behandling, deretter hver
   3. uke til og med 31. oktober. Ikke mens en behandling pågår, og ikke hvis bigården er talt fra 3 dager før.
@@ -276,7 +291,8 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
 reinvasjonsflagg, min side med graf. Bygget på grenen `fase-2` (2026-12-03), ikke lansert ennå.
 **Senere (Danmark):** dansk språkfil, danske terskler og dansk domene. Forberedt, se «Språk og land».
 **Fase 3:** API for journalsystemer (f.eks. Bihub) med API-nøkkel per bruker, anonymisert CSV-eksport for forskere
-(kun celle, måned, metode, verdi, og tap per celle og sesong). Eksporten kobler middtellinger i aug–okt
+(kun celle, måned, metode, verdi, og tap per celle og sesong). Driftsform tas med slik: rader med driftsform får
+fylke i stedet for rute, og fylket bare når det har minst 3 behandlingsfrie birøktere – ellers bare landsnivå. Eksporten kobler middtellinger i aug–okt
 med påfølgende vintertap per anonym bigård (tilfeldig id per eksport), slik at forskere kan teste sammenhengen.
 
 ## Akseptansekriterier fase 1

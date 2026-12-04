@@ -236,6 +236,20 @@ describe("Edge Function save-apiary", () => {
     expect((await res.json()).error).toBe("outside_supported_countries");
   });
 
+  it("stores the management, keeps it when an update leaves it out, and rejects unknown values", async () => {
+    const created = await (await call(await token(a), { lat: LAT, lng: LNG, h3_cell: CELL, management: "treatment_free" })).json();
+    expect(created.management).toBe("treatment_free");
+    const updated = await (await call(await token(a), { id: created.id, name: "Ny", lat: LAT, lng: LNG, h3_cell: CELL })).json();
+    expect(updated.management).toBe("treatment_free");
+    const back = await (await call(await token(a), { id: created.id, lat: LAT, lng: LNG, h3_cell: CELL, management: "treated" })).json();
+    expect(back.management).toBe("treated");
+    const def = await (await call(await token(a), { lat: LAT, lng: LNG, h3_cell: CELL })).json();
+    expect(def.management).toBe("treated");
+    const bad = await call(await token(a), { lat: LAT, lng: LNG, h3_cell: CELL, management: "organic" });
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toBe("invalid_management");
+  });
+
   it("cannot move another user's apiary", async () => {
     const res = await call(await token(a), { id: apiaryB, lat: 63.4, lng: 10.4, h3_cell: latLngToCell(63.4, 10.4, 6) });
     expect(res.status).toBe(404);

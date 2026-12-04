@@ -4,7 +4,7 @@
 // requires exactly the same keys) and register it in ./index.ts.
 // Keep keys in English; only values are translated.
 
-import type { CellStatus, CountMethod, LossCause, LossSign, TreatmentMethod } from "../lib/types";
+import type { ApiaryManagement, CellStatus, CountMethod, LossCause, LossSign, TreatmentMethod } from "../lib/types";
 import type { ErrorCode as ImportErrorCode, WarningCode as ImportWarningCode } from "../lib/csvImport";
 
 type MethodText = { label: string; unit: string; help: string };
@@ -141,6 +141,24 @@ export const nb = {
     zoomHint: "Zoom inn for å se rutenettet. Områder uten farge har for få innmeldinger.",
     reinvasion: "Mulig reinvasjon",
     reinvasionLine: "⚠ = tegn på reinvasjon: stigende nedfall etter behandling hos minst 2 birøktere i ruten",
+  },
+
+  treatmentFree: {
+    basis:
+      "Fargene bygger på grenser for bifolk som behandles mot varroa. De er ikke en anbefaling om å behandle. " +
+      "Behandlingsfrie bifolk kan ha andre forløp.",
+    linkShort: "Om behandlingsfrie bifolk (bikunnskap.org)",
+    articlesTitle: "Les mer om behandlingsfrie bifolk på bikunnskap.org:",
+    articles: [
+      {
+        title: "Behandlingsfrie bifolk – hva virker, hva virker ikke og hva forskningen sier",
+        url: "https://bikunnskap.org/artikler/behandlingsfrie-bifolk-hva-virker-hva-virker-ikke-og-hva-forskningen-sier",
+      },
+      {
+        title: "Behandlingsfrie bier – hva sier forskningen om varroaresistens",
+        url: "https://bikunnskap.org/artikler/behandlingsfrie-bier-hva-sier-forskningen-om-varroaresistens",
+      },
+    ],
   },
 
   csvImport: {
@@ -285,6 +303,19 @@ export const nb = {
     cells: (n: number) => `${n} fargede ruter`,
     cellsHeader: "Fargede ruter",
     noMonths: "Ingen avsluttede måneder ennå. Utviklingen vises når første måned i sesongen er over.",
+    management: {
+      title: "Bigårder som behandles og behandlingsfrie bigårder (hele landet)",
+      intro:
+        "Median av tellingene per måned og metode. Tallene vises bare når minst 10 behandlingsfrie og minst 10 " +
+        "andre birøktere har meldt inn i samme måned, og aldri per rute eller fylke.",
+      empty: "Ikke nok innmeldinger ennå for å sammenligne driftsformene.",
+      month: "Måned",
+      method: "Metode",
+      treated: "Behandles",
+      treatmentFree: "Behandlingsfri",
+      lossTitle: "Tap i prosent",
+      lossPeriod: "Periode",
+    },
     tableTitle: "Vis som tabell",
     month: "Måned",
     share: (pct: string, n: number) => `${pct} % (${n})`,
@@ -370,6 +401,15 @@ export const nb = {
     useMyLocation: "Bruk min posisjon",
     name: "Navn (valgfritt, bare for deg)",
     colonyCount: "Antall bifolk",
+    management: "Driftsform",
+    managementOptions: {
+      treated: "Behandler mot varroa",
+      treatment_free: "Behandlingsfri drift",
+    } satisfies Record<ApiaryManagement, string>,
+    managementHelp:
+      "Bare synlig for deg. Bigården teller med i middtrykket på kartet uansett, og driftsformen vises aldri per " +
+      "rute. Den styrer hvilke påminnelser du kan få, og brukes i statistikk for hele landet når minst 10 " +
+      "behandlingsfrie og 10 andre birøktere har meldt inn.",
     pickFirst: "Klikk på kartet for å plassere bigården.",
     saveError: "Kunne ikke lagre bigården. Prøv igjen.",
     outsideCountries: "Posisjonen ligger utenfor områdene tjenesten dekker (Norge og Danmark).",
@@ -393,6 +433,9 @@ export const nb = {
     averageHint: "Oppgi gjennomsnittet for bifolkene du har talt.",
     collapsed: "Bifolket har kollapset eller blitt røvet",
     treatmentToggle: "Registrer behandling (valgfritt)",
+    treatmentFreeHint:
+      "Bigården er registrert med behandlingsfri drift. Her kan du likevel føre for eksempel yngelstopp eller " +
+      "fjerning av droneyngel.",
     treatment: "Behandling",
     started: "Startet",
     ended: "Avsluttet (tom hvis pågående)",
@@ -484,6 +527,11 @@ export const nb = {
     turnOn: "Slå på påminnelser",
     turnOff: "Slå av påminnelser",
     saveError: "Kunne ikke lagre innstillingen. Prøv igjen.",
+    monthly: "Månedlig påminnelse for behandlingsfrie bigårder",
+    monthlyHelp:
+      "Den 1. i hver måned fra mai til oktober, hvis bigården ikke er talt de siste 14 dagene. Påminnelser etter " +
+      "behandling sendes ikke for behandlingsfrie bigårder.",
+    monthlyNeedsOn: "Slå på påminnelser først for å velge månedlig påminnelse.",
   },
 
   unsubscribe: {
@@ -644,21 +692,36 @@ export const nb = {
     reminders:
       "Slår du på påminnelser på Min side, får du en e-post om å telle naturlig nedfall 3 uker etter at en " +
       "behandling er avsluttet, og deretter hver 3. uke ut oktober. Du får ingen påminnelse mens en behandling " +
-      "pågår, eller hvis du allerede har talt. Hver e-post har en lenke for å melde seg av.",
+      "pågår, eller hvis du allerede har talt. For bigårder med behandlingsfri drift sendes ikke disse " +
+      "påminnelsene; der kan du i stedet velge en påminnelse den 1. i hver måned fra mai til oktober (ikke hvis " +
+      "bigården er talt de siste 14 dagene). Hver e-post har en lenke for å melde seg av.",
     privacyTitle: "Personvern",
+    policyUpdate: {
+      title: "Personvernerklæringen er oppdatert",
+      text:
+        "Du kan nå oppgi driftsform for bigårdene dine (behandler mot varroa eller behandlingsfri drift). " +
+        "Driftsformen er bare synlig for deg, vises aldri på kartet og brukes bare i statistikk for hele landet " +
+        "når minst 10 behandlingsfrie og 10 andre birøktere har meldt inn. Du trenger ikke å godta noe på nytt.",
+      read: "Les personvernerklæringen",
+      close: "OK",
+    },
     version: (v: string) => `Versjon ${v}`,
     storedTitle: "Hva vi lagrer",
     stored: [
       "E-postadressen din, for innlogging med engangslenke.",
-      "Bigårdenes posisjon, navn og antall bifolk.",
+      "Bigårdenes posisjon, navn, antall bifolk og driftsform (behandler mot varroa eller behandlingsfri drift).",
       "Tellinger, behandlinger og notater du melder inn.",
       "Høst- og vintertap du melder inn, med tegn og mistenkte årsaker.",
-      "Om du vil ha e-postpåminnelser, når du slo dem på, og hvilke påminnelser som er sendt (bigård og dato).",
+      "Om du vil ha e-postpåminnelser (også månedlig påminnelse), når du slo dem på, og hvilke påminnelser som er " +
+        "sendt (bigård og dato).",
       "Tidspunktet da du godtok denne personvernerklæringen.",
     ],
     visibleTitle: "Hvem som ser hva",
     visible: [
       "Den nøyaktige posisjonen og navnet på bigårdene dine er bare synlig for deg.",
+      "Driftsformen er bare synlig for deg og vises aldri per rute eller fylke. Behandlingsfrie bigårder teller i " +
+        "middtrykket på kartet som alle andre. Driftsformen brukes bare i statistikk for hele landet, og bare når " +
+        "minst 10 behandlingsfrie og minst 10 andre birøktere har meldt inn.",
       "Offentlig vises bare ruter på ca. 6 km med farge, «3+», «5+» eller «10+» birøktere og dato for siste " +
         "telling. Ingen navn, e-postadresser eller bigårder vises noe sted.",
       "En rute vises bare når minst 3 ulike birøktere har meldt inn. Ellers forblir den grå.",

@@ -16,8 +16,11 @@ export type Apiary = {
   h3_cell: string;
   country: "NO" | "DK";
   colony_count: number | null;
+  management: ApiaryManagement;
   created_at: string;
 };
+
+export type ApiaryManagement = "treated" | "treatment_free";
 
 export type CountMethod = "natural_drop" | "alcohol_wash" | "sugar_roll" | "treatment_drop";
 

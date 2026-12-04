@@ -89,7 +89,18 @@ export default function AboutPage() {
       <section>
         <h2 className="mb-2 text-xl font-semibold">{t.about.howTitle}</h2>
         <p className="mb-3">{t.about.how}</p>
-        <p className="mb-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">{t.about.colorsNote}</p>
+        <div className="mb-3 space-y-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+          <p>{t.about.colorsNote}</p>
+          <p>{t.treatmentFree.basis}</p>
+          <p className="text-sm">{t.treatmentFree.articlesTitle}</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {t.treatmentFree.articles.map((a) => (
+              <li key={a.url}>
+                <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-honey-700 underline">{a.title}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
         <ul className="mb-4 space-y-2">
           {statuses.map((s) => (
             <li key={s} className="flex items-start gap-2">

@@ -19,7 +19,7 @@ import { cellToLatLng, latLngToCell } from "h3-js";
 const dateArg = process.argv.indexOf("--date");
 const DEMO_DATE = dateArg > 0 ? process.argv[dateArg + 1] : "2026-09-25";
 if (!/^\d{4}-\d{2}-\d{2}$/.test(DEMO_DATE)) throw new Error("--date must be YYYY-MM-DD");
-const POLICY_VERSION = "2026-12-03.2"; // = PRIVACY_POLICY_VERSION in src/lib/labels.ts
+const POLICY_VERSION = "2026-12-03.2"; // one of ACCEPTED_CONSENT_VERSIONS in src/lib/labels.ts (older: shows the update notice)
 
 const env = Object.fromEntries(
   execSync("supabase status -o env", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })

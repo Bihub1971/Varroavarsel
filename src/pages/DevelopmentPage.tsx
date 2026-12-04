@@ -11,6 +11,7 @@ import {
   type HistoryRow,
 } from "../lib/history";
 import ShareChart from "../components/ShareChart";
+import ManagementStats from "../components/ManagementStats";
 import { APP_COUNTRY } from "../config";
 import { t } from "../i18n";
 
@@ -137,6 +138,7 @@ export default function DevelopmentPage() {
           </section>
         </>
       )}
+      {year !== null && <ManagementStats year={year} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
+import PolicyNotice from "./PolicyNotice";
 import { useAuth } from "../lib/auth";
 import { t } from "../i18n";
 
@@ -82,6 +83,7 @@ export default function Layout() {
           </nav>
         </div>
       </header>
+      <PolicyNotice />
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>

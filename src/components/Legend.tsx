@@ -36,6 +36,14 @@ export default function Legend({ compactHint, mode = "mites", monthView = false 
             ))}
           </ul>
           {mode === "mites" && <p className="mt-2 text-xs">{t.legend.reinvasionLine}</p>}
+          {mode === "mites" && (
+            <p className="mt-2 text-xs text-stone-700">
+              {t.treatmentFree.basis}{" "}
+              <a href={t.treatmentFree.articles[0].url} target="_blank" rel="noopener noreferrer" className="text-honey-700 underline">
+                {t.treatmentFree.linkShort}
+              </a>
+            </p>
+          )}
           <p className="mt-2 text-xs text-stone-600">
             {mode === "losses" ? t.lossMap.summary : monthView ? t.timeline.monthLegend : t.legend.summary}{" "}
             <Link to="/om" className="text-honey-700 underline">{t.common.readMore}</Link>

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import { PRIVACY_POLICY_VERSION } from "./labels";
+import { ACCEPTED_CONSENT_VERSIONS, PRIVACY_POLICY_VERSION } from "./labels";
 
 const PENDING_CONSENT_KEY = "varroavarsel.pendingConsent";
 
@@ -10,6 +10,8 @@ type AuthState = {
   loading: boolean;
   /** null while unknown, true/false once checked for the signed-in user */
   hasConsent: boolean | null;
+  /** Consented to an earlier accepted version only: show the short update notice. */
+  policyUpdated: boolean;
   giveConsent: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -35,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [hasConsent, setHasConsent] = useState<boolean | null>(null);
+  const [policyUpdated, setPolicyUpdated] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -50,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) {
       setHasConsent(null);
+      setPolicyUpdated(false);
       return;
     }
     let cancelled = false;
@@ -58,10 +62,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("consents")
         .select("policy_version")
         .eq("user_id", userId)
-        .eq("policy_version", PRIVACY_POLICY_VERSION)
-        .maybeSingle();
+        .in("policy_version", ACCEPTED_CONSENT_VERSIONS);
       if (cancelled) return;
-      if (!error && data) {
+      if (!error && data && data.length > 0) {
+        setPolicyUpdated(!data.some((c) => c.policy_version === PRIVACY_POLICY_VERSION));
         setHasConsent(true);
         return;
       }
@@ -94,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session, loading, hasConsent, giveConsent, signOut }}>
+    <AuthContext.Provider value={{ session, loading, hasConsent, policyUpdated, giveConsent, signOut }}>
       {children}
     </AuthContext.Provider>
   );

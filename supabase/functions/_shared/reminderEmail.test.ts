@@ -19,6 +19,23 @@ describe("reminderEmail", () => {
     expect(e.text).toContain("Bigård 2: behandlingen ble avsluttet 20. august (6 uker siden).");
   });
 
+  it("monthly reminder for treatment-free apiaries: own intro and reason, no treatment", () => {
+    const e = reminderEmail("https://x.test", "t", [{ apiary_id: "a3", apiary_name: "Li", kind: "monthly", treatment_ended: null, due_on: "2026-06-01" }]);
+    expect(e.subject).toBe("Tid for ny varroatelling: Li");
+    expect(e.text).toContain("Det er tid for månedens varroatelling.");
+    expect(e.text).toContain("Li: månedens telling (juni).");
+    expect(e.text).toContain("den 1. i hver måned fra mai til oktober");
+    expect(e.text).not.toMatch(/behandlingen ble avsluttet|hver 3\. uke/);
+  });
+
+  it("mixes both kinds in one e-mail with both reasons", () => {
+    const e = reminderEmail("https://x.test", "t", [item, { apiary_id: "a3", apiary_name: "Li", kind: "monthly", treatment_ended: null, due_on: "2026-09-01" }]);
+    expect(e.text).toContain("Lund: behandlingen ble avsluttet");
+    expect(e.text).toContain("Li: månedens telling (september).");
+    expect(e.text).toContain("hver 3. uke etter avsluttet behandling");
+    expect(e.text).toContain("den 1. i hver måned");
+  });
+
   it("escapes apiary names in HTML", () => {
     const e = reminderEmail("https://x.test", "t", [{ ...item, apiary_name: "<b>Ond</b>" }]);
     expect(e.html).not.toContain("<b>Ond</b>");

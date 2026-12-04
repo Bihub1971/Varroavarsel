@@ -13,7 +13,12 @@ const ADVICE: RegExp[] = [
   /\bfølg\s+med\b/iu, // "Moderat middtrykk – følg med"
   /(?<!ingen\s)\banbefal\w*\s+(?:å\s+|om\s+)?behandl/iu, // "anbefaler behandling" (not "ingen anbefaling om behandling")
 ];
-const advice = (s: string) => ADVICE.find((re) => re.test(s));
+// Saying that the colours are NOT advice is fine: "ikke en anbefaling om å behandle", "ingen anbefaling om behandling".
+const NEGATED = /\b(?:ikke\s+(?:en\s+)?|ingen\s+)anbefaling\s+om\s+(?:å\s+)?behandl\w*/giu;
+const advice = (s: string) => {
+  const rest = s.replace(NEGATED, "");
+  return ADVICE.find((re) => re.test(rest));
+};
 
 function texts(v: unknown, path = "", out: { path: string; text: string }[] = []) {
   if (typeof v === "string") out.push({ path, text: v });
@@ -36,9 +41,9 @@ describe("colours are not treatment advice", () => {
   it("the patterns catch advice and allow the neutral texts", () => {
     for (const bad of ["Høyt middtrykk – vurder behandling", "Bifolket bør behandles", "over behandlingsgrensen",
       "riktig tidspunkt for behandling", "Vi anbefaler behandling", "du må behandle nå",
-      "Moderat middtrykk – følg med"])
+      "Moderat middtrykk – følg med", "Dette er ikke en anbefaling, men du bør behandle"])
       expect(advice(bad), bad).toBeDefined();
-    for (const ok of [nb.about.colorsNote, "Nedfall etter behandling", "bifolk som behandles mot varroa",
+    for (const ok of [nb.about.colorsNote, nb.treatmentFree.basis, "Nedfall etter behandling", "bifolk som behandles mot varroa",
       "Tegn på reinvasjon etter behandling", "Registrer behandling (valgfritt)"])
       expect(advice(ok), ok).toBeUndefined();
   });
@@ -53,9 +58,10 @@ describe("colours are not treatment advice", () => {
     expect(all.filter((x) => advice(x.text))).toEqual([]);
   });
 
-  it("the reminder e-mail gives no treatment advice", () => {
+  it("the reminder e-mails (after treatment and monthly) give no treatment advice", () => {
     const e = reminderEmail("https://varroavarsel.org", "t", [
       { apiary_id: "a1", apiary_name: "Lund", treatment_ended: "2026-08-20", due_on: "2026-09-10" },
+      { apiary_id: "a2", apiary_name: "Li", kind: "monthly", treatment_ended: null, due_on: "2026-09-01" },
     ]);
     for (const part of [e.subject, e.text, e.html]) expect(advice(part), part).toBeUndefined();
   });

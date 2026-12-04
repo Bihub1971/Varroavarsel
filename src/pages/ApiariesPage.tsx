@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { cellFor } from "../lib/h3";
-import type { Apiary } from "../lib/types";
+import type { Apiary, ApiaryManagement } from "../lib/types";
 import PickerMap from "../components/PickerMap";
 import { t } from "../i18n";
 
@@ -11,10 +11,12 @@ type Draft = {
   id?: string;
   name: string;
   colony_count: string;
+  management: ApiaryManagement;
   point: { lat: number; lng: number } | null;
 };
 
-const emptyDraft: Draft = { name: "", colony_count: "", point: null };
+const emptyDraft: Draft = { name: "", colony_count: "", management: "treated", point: null };
+const MANAGEMENTS: ApiaryManagement[] = ["treated", "treatment_free"];
 
 /** Maps an error code from Edge Function save-apiary to a message. */
 async function saveErrorMessage(error: unknown): Promise<string> {
@@ -38,7 +40,7 @@ export default function ApiariesPage() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("apiaries")
-      .select("id, name, lat, lng, h3_cell, country, colony_count, created_at")
+      .select("id, name, lat, lng, h3_cell, country, colony_count, management, created_at")
       .order("created_at");
     if (error) setError(t.apiaries.loadError);
     setApiaries((data ?? []) as Apiary[]);
@@ -70,6 +72,7 @@ export default function ApiariesPage() {
         lng,
         h3_cell: cellFor(lat, lng),
         colony_count: draft.colony_count === "" ? null : Number(draft.colony_count),
+        management: draft.management,
       },
     });
     setSaving(false);
@@ -119,6 +122,7 @@ export default function ApiariesPage() {
                 <div className="font-medium">{a.name || t.apiaries.unnamed}</div>
                 <div className="text-sm text-stone-600">
                   {a.colony_count != null ? `${t.apiaries.colonies(a.colony_count)} · ` : ""}
+                  {a.management === "treatment_free" ? `${t.apiaries.managementOptions.treatment_free} · ` : ""}
                   {a.lat.toFixed(4)}, {a.lng.toFixed(4)}
                 </div>
               </div>
@@ -133,6 +137,7 @@ export default function ApiariesPage() {
                       id: a.id,
                       name: a.name ?? "",
                       colony_count: a.colony_count?.toString() ?? "",
+                      management: a.management ?? "treated",
                       point: { lat: a.lat, lng: a.lng },
                     })
                   }
@@ -183,6 +188,24 @@ export default function ApiariesPage() {
               />
             </label>
           </div>
+          <fieldset>
+            <legend className="mb-1 block text-sm font-medium">{t.apiaries.management}</legend>
+            <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
+              {MANAGEMENTS.map((m) => (
+                <label key={m} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="management"
+                    value={m}
+                    checked={draft.management === m}
+                    onChange={() => setDraft({ ...draft, management: m })}
+                  />
+                  {t.apiaries.managementOptions[m]}
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-stone-600">{t.apiaries.managementHelp}</p>
+          </fieldset>
           <div className="flex gap-2">
             <button
               type="submit"

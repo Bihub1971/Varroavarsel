@@ -4,7 +4,8 @@
 export type DueReminder = {
   apiary_id: string;
   apiary_name: string | null;
-  treatment_ended: string; // YYYY-MM-DD
+  kind?: "after_treatment" | "monthly"; // default after_treatment
+  treatment_ended: string | null; // YYYY-MM-DD; null for monthly
   due_on: string;
 };
 
@@ -16,6 +17,10 @@ function date(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("nb-NO", { day: "numeric", month: "long", timeZone: "UTC" });
 }
 
+function month(iso: string) {
+  return new Date(iso + "T12:00:00Z").toLocaleDateString("nb-NO", { month: "long", timeZone: "UTC" });
+}
+
 function weeksSince(ended: string, due: string) {
   return Math.round((Date.parse(due) - Date.parse(ended)) / (7 * 86_400_000));
 }
@@ -23,19 +28,29 @@ function weeksSince(ended: string, due: string) {
 export function reminderEmail(siteUrl: string, unsubscribeToken: string, items: DueReminder[]): ReminderEmail {
   const site = siteUrl.replace(/\/$/, "");
   const unsubscribeUrl = `${site}/avmeld?token=${encodeURIComponent(unsubscribeToken)}`;
+  const monthlyOnly = items.every((r) => r.kind === "monthly");
+  const anyMonthly = items.some((r) => r.kind === "monthly");
   const lines = items.map((r, i) => {
     const name = r.apiary_name?.trim() || `Bigård ${i + 1}`;
     return {
       name,
-      text: `${name}: behandlingen ble avsluttet ${date(r.treatment_ended)} (${weeksSince(r.treatment_ended, r.due_on)} uker siden).`,
+      text:
+        r.kind === "monthly" || !r.treatment_ended
+          ? `${name}: månedens telling (${month(r.due_on)}).`
+          : `${name}: behandlingen ble avsluttet ${date(r.treatment_ended)} (${weeksSince(r.treatment_ended, r.due_on)} uker siden).`,
       url: `${site}/meld-inn?bigard=${encodeURIComponent(r.apiary_id)}`,
     };
   });
   const subject = items.length === 1 ? `Tid for ny varroatelling: ${lines[0].name}` : "Tid for ny varroatelling";
-  const intro =
-    "Det er tid for å telle naturlig nedfall igjen. Stiger nedfallet etter behandlingen, kan midd komme inn fra " +
-    "nabobigårder eller ville bifolk.";
-  const why = "Du får denne påminnelsen hver 3. uke etter avsluttet behandling, ut oktober.";
+  const intro = monthlyOnly
+    ? "Det er tid for månedens varroatelling. Jevnlige tellinger gjør det lettere å følge middtrykket gjennom " +
+      "sesongen og å oppdage reinvasjon fra nabobigårder eller ville bifolk."
+    : "Det er tid for å telle naturlig nedfall igjen. Stiger nedfallet etter behandlingen, kan midd komme inn fra " +
+      "nabobigårder eller ville bifolk.";
+  const why = [
+    ...(items.some((r) => r.kind !== "monthly") ? ["Du får denne påminnelsen hver 3. uke etter avsluttet behandling, ut oktober."] : []),
+    ...(anyMonthly ? ["For behandlingsfrie bigårder får du en påminnelse den 1. i hver måned fra mai til oktober, hvis du ikke har talt de siste 14 dagene."] : []),
+  ].join(" ");
   const stop = "Vil du ikke ha flere påminnelser? Meld deg av her:";
 
   const text = [
