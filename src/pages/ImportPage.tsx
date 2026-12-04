@@ -174,6 +174,7 @@ export default function ImportPage() {
           <p className="text-base font-semibold text-emerald-900">
             ✓ {t.csvImport.saved(saved.inserted_counts, saved.inserted_treatments, saved.skipped_counts.length + saved.skipped_treatments.length)}
           </p>
+          {saved.inserted_counts > 0 && <p className="mt-1 text-sm text-emerald-900">{t.report.saved}</p>}
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Link to="/min-side" className={PRIMARY}>{t.csvImport.seeMySide}</Link>
             <button

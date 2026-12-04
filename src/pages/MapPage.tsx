@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { closeInfo, isInfoClosed, mapInfoKind } from "../lib/mapInfo";
 import { applyLocalizedLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "../lib/maplibre";
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point, Polygon } from "geojson";
@@ -437,6 +438,13 @@ export default function MapPage() {
     }
   }, [shown, styleReady]);
 
+  // Info box when the map is (almost) empty: off season, or few coloured cells in the selected period.
+  // The public functions only return coloured cells (never those under MIN_REPORTERS).
+  const coloured = shown ? shown.length : null;
+  const infoKind = mapInfoKind({ mites: mode.kind === "mites", now: position === NOW, today, coloured });
+  const [closedInfo, setClosedInfo] = useState(() => ({ sparse: isInfoClosed("sparse"), offseason: isInfoClosed("offseason") }));
+  const showInfo = infoKind && !closedInfo[infoKind] ? infoKind : null;
+
   const select = (value: string) => {
     if (value === "mites") return setMode({ kind: "mites" });
     // Only published periods can be chosen (never the greyed-out placeholder).
@@ -494,6 +502,27 @@ export default function MapPage() {
         className="pointer-events-none absolute bottom-9 left-2 right-2 flex flex-col items-start justify-end sm:right-auto sm:w-80"
         style={{ top: panelHeight + 8 }}
       >
+        {showInfo && (
+          <div
+            role="note"
+            className="pointer-events-auto mb-2 flex w-full shrink-0 items-start gap-2 rounded-lg border border-honey-100 bg-honey-50/95 p-3 text-sm text-stone-800 shadow-md"
+          >
+            <span aria-hidden className="mt-px">ℹ</span>
+            <p className="flex-1">{t.mapInfo[showInfo]}</p>
+            <button
+              type="button"
+              aria-label={t.mapInfo.close}
+              title={t.mapInfo.close}
+              className="-m-1 rounded p-1 leading-none text-stone-500 hover:bg-white hover:text-stone-800"
+              onClick={() => {
+                closeInfo(showInfo);
+                setClosedInfo((c) => ({ ...c, [showInfo]: true }));
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
         <Legend
           mode={mode.kind}
           monthView={mode.kind === "mites" && position !== NOW}

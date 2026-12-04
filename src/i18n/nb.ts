@@ -311,6 +311,15 @@ export const nb = {
     "56": "Finnmark",
   } as Record<string, string>,
 
+  mapInfo: {
+    sparse:
+      "Kartet fylles etter hvert som flere melder inn. En rute får farge først når minst 3 birøktere i samme område " +
+      "har meldt inn – slik kan ingen se tallene til én enkelt birøkter. Del varroavarsel.org med birøktere i nærheten!",
+    offseason:
+      "Varselkartet viser middtrykket i sesongen (mai–oktober). Bruk tidslinjen for å se tidligere måneder.",
+    close: "Lukk",
+  },
+
   map: {
     ariaLabel: "Kart over varroastatus",
     loadError: "Kunne ikke hente kartdata. Prøv å laste siden på nytt.",
@@ -373,7 +382,8 @@ export const nb = {
   report: {
     title: "Meld inn telling",
     needApiary: "Du må legge til en bigård før du kan melde inn.",
-    saved: "Takk! Tellingen er lagret.",
+    saved: "Tellingen er lagret og vises på Min side. På kartet vises den når minst 3 birøktere i området har meldt inn.",
+    seeMySide: "Gå til Min side",
     apiary: "Bigård",
     apiaryFallback: (n: number) => `Bigård ${n}`,
     date: "Dato",
@@ -411,6 +421,7 @@ export const nb = {
       neighbourSummary: (parts: string[]) => parts.join(", "),
       count: (n: number, label: string) => `${n} ${label.toLowerCase()}`,
       reinvasionNearby: "Tegn på reinvasjon i området",
+      ownGrey: "Ruten din er grå fordi det ennå er for få innmeldinger i området. Del varroavarsel.org med birøktere i nærheten.",
       historyTitle: "Din rute per måned",
       historyHelp: "Fargen på det offentlige kartet for hele kalendermåneder denne sesongen.",
     },

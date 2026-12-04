@@ -116,7 +116,8 @@ export default function ReportPage() {
 
       {state === "saved" && (
         <p className="rounded bg-green-50 px-3 py-2 text-sm text-green-800" role="status">
-          {t.report.saved}
+          {t.report.saved}{" "}
+          <Link to="/min-side" className="font-medium underline">{t.report.seeMySide}</Link>
         </p>
       )}
       {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}

@@ -147,6 +147,9 @@ export default function MySidePage() {
               <span className="font-medium">{t.mySide.area.own}:</span> {t.status.labels[own.status]}
             </span>
           </p>
+          {own.status === "insufficient" && (
+            <p className="rounded bg-stone-100 px-2 py-1.5 text-xs text-stone-700">{t.mySide.area.ownGrey}</p>
+          )}
           <p>
             <span className="font-medium">{t.mySide.area.neighbours}:</span> {t.mySide.area.neighbourSummary(tally)}
           </p>
