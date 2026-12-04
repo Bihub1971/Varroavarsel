@@ -439,8 +439,9 @@ export default function MapPage() {
 
   const select = (value: string) => {
     if (value === "mites") return setMode({ kind: "mites" });
-    const [season, period] = value.split("|") as [string, "autumn" | "winter"];
-    setMode({ kind: "losses", season, period });
+    // Only published periods can be chosen (never the greyed-out placeholder).
+    const sp = published.find((x) => modeKey({ kind: "losses", ...x }) === value);
+    if (sp) setMode({ kind: "losses", ...sp });
   };
 
   return (
@@ -464,6 +465,12 @@ export default function MapPage() {
                 </option>
               );
             })}
+            {/* Always listed: greyed out until the first loss period is published. */}
+            {published.length === 0 && (
+              <option value="losses-soon" disabled>
+                {t.lossMap.layerSoon(formatDate(upcoming.published))}
+              </option>
+            )}
           </select>
         </label>
         {mode.kind === "mites" && pos.length > 1 && (
@@ -481,11 +488,6 @@ export default function MapPage() {
             onYear={setYear}
           />
         )}
-        {published.length === 0 && (
-          <p className="mt-1 text-xs text-stone-600">
-            {t.lossMap.notYet(t.periods.label(upcoming.period, upcoming.season).toLowerCase(), formatDate(upcoming.published))}
-          </p>
-        )}
       </div>
       {/* Between the layer selector and the attribution; the legend scrolls inside if it is too tall. */}
       <div
@@ -495,7 +497,6 @@ export default function MapPage() {
         <Legend
           mode={mode.kind}
           monthView={mode.kind === "mites" && position !== NOW}
-          showReinvasion={mode.kind === "mites" && !!shown?.some((c) => "reinvasion_flag" in c && c.reinvasion_flag)}
           compactHint={showGridHint ? t.legend.zoomHint : undefined} />
       </div>
       {error && (

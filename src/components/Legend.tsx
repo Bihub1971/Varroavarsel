@@ -6,9 +6,9 @@ import type { CellStatus } from "../lib/types";
 
 const ORDER: CellStatus[] = ["green", "orange", "red", "insufficient"];
 
-type Props = { compactHint?: string; mode?: "mites" | "losses"; showReinvasion?: boolean; monthView?: boolean };
+type Props = { compactHint?: string; mode?: "mites" | "losses"; monthView?: boolean };
 
-export default function Legend({ compactHint, mode = "mites", showReinvasion = false, monthView = false }: Props) {
+export default function Legend({ compactHint, mode = "mites", monthView = false }: Props) {
   const labels = mode === "losses" ? t.lossMap.statusLabels : t.status.labels;
   // Collapsed to a button by default on narrow or low screens so the map stays visible.
   const [open, setOpen] = useState(() => window.matchMedia("(min-width: 640px) and (min-height: 600px)").matches);
@@ -35,14 +35,7 @@ export default function Legend({ compactHint, mode = "mites", showReinvasion = f
               </li>
             ))}
           </ul>
-          {mode === "mites" && showReinvasion && (
-            <div className="mt-2 flex gap-2">
-              <span aria-hidden className="text-base leading-none">⚠</span>
-              <p className="text-xs">
-                <span className="font-medium">{t.legend.reinvasion}.</span> {t.legend.reinvasionHelp}
-              </p>
-            </div>
-          )}
+          {mode === "mites" && <p className="mt-2 text-xs">{t.legend.reinvasionLine}</p>}
           <p className="mt-2 text-xs text-stone-600">
             {mode === "losses" ? t.lossMap.summary : monthView ? t.timeline.monthLegend : t.legend.summary}{" "}
             <Link to="/om" className="text-honey-700 underline">{t.common.readMore}</Link>

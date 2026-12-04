@@ -130,9 +130,7 @@ export const nb = {
     summary: "Siste 4 uker. Hver rute er ca. 6 km på tvers og vises bare når minst 3 birøktere har meldt inn.",
     zoomHint: "Zoom inn for å se rutenettet. Områder uten farge har for få innmeldinger.",
     reinvasion: "Mulig reinvasjon",
-    reinvasionHelp:
-      "Minst 2 birøktere i ruta ser stigende naturlig nedfall etter avsluttet behandling. " +
-      "Midd kan komme inn fra nabobigårder eller ville bifolk.",
+    reinvasionLine: "⚠ = tegn på reinvasjon: stigende nedfall etter behandling hos minst 2 birøktere i ruten",
   },
 
   timeline: {
@@ -443,7 +441,7 @@ export const nb = {
   lossMap: {
     layerTitle: "Vis på kartet",
     mites: "Varroa",
-    notYet: (label: string, date: string) => `Tapskartet for ${label} vises fra ${date}.`,
+    layerSoon: (date: string) => `Tap (vises fra ${date})`,
     statusLabels: {
       green: "Under 10 % tap",
       orange: "10–20 % tap",
