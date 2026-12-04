@@ -158,6 +158,32 @@ describe("merging (one count per apiary, date and method)", () => {
     expect(buildPlan(r, both).counts[0]).toMatchObject({ method: "treatment_drop", value: 400, colonies: 2 });
   });
 
+  it("treatment drop without a treatment is accepted with a warning", () => {
+    const r = rows(
+      { metode: "nedfall_etter_behandling", kube: "1", midd: "300" },
+      { metode: "nedfall_etter_behandling", kube: "2", midd: "500" },
+    );
+    const plan = buildPlan(r, both);
+    expect(plan.counts[0]).toMatchObject({ status: "new", value: 400, warning: "treatment_missing" });
+    expect(plan.rows.map((x) => x.warnings)).toEqual([
+      [{ field: "behandling", code: "treatment_missing" }],
+      [{ field: "behandling", code: "treatment_missing" }],
+    ]);
+    expect(plan.rows.every((x) => x.errors.length === 0)).toBe(true);
+    expect(payload(plan).counts).toHaveLength(1);
+  });
+
+  it("no warning when a row in the group carries the treatment, or for other methods", () => {
+    const r = rows(
+      { metode: "nedfall_etter_behandling", kube: "1", midd: "300", behandling: "oksalsyre_fordamping", behandling_start: "01.12.2026" },
+      { metode: "nedfall_etter_behandling", kube: "2", midd: "500" },
+      { metode: "naturlig_nedfall", kube: "1", midd: "3", nedfall_dager: "3" },
+    );
+    const plan = buildPlan(r, both);
+    expect(plan.counts.map((g) => g.warning)).toEqual([undefined, undefined]);
+    expect(plan.rows.every((x) => !x.warnings)).toBe(true);
+  });
+
   it("keeps different apiaries, dates and methods apart", () => {
     const r = read(file(
       { bigard: "Heimen", dato: "15.08.2026", metode: "alkoholvask", prosent: "1" },
@@ -232,6 +258,21 @@ describe("apiaries", () => {
   it("matches names regardless of case and spaces", () => {
     const m = matchApiaries(rs, [{ id: A, name: "Heimen" }, { id: B, name: null }]);
     expect([...m]).toEqual([["heimen", A], ["ukjent", undefined]]);
+  });
+
+  it("trims every field (also no-break and zero-width spaces) and matches names case-insensitively", () => {
+    const text = [
+      HEADER,
+      " heimen\u00a0; 15.08.2026 ;\tAlkoholvask ; K1 ; 6 ; 300 ;;;;;;",
+      "\u200bHEIMEN  ;16.08.2026;alkoholvask;K1;;;1,5;;\u00a0maursyre ; MAQS ; 01.08.2026 ;",
+      "Lille  Heimen;16.08.2026;alkoholvask;K1;;;1;;;;;",
+    ].join("\r\n");
+    const r = read(text);
+    expect(r.map(codes)).toEqual([[], [], []]);
+    expect(r[0]).toMatchObject({ apiaryName: "heimen", hive: "K1", date: "2026-08-15", method: "alcohol_wash", mites: 6, bees: 300 });
+    expect(r[1].treatment).toEqual({ method: "formic", product: "MAQS", start: "2026-08-01", end: undefined });
+    const m = matchApiaries(r, [{ id: A, name: " Heimen " }, { id: B, name: "lille heimen" }]);
+    expect([...m]).toEqual([["heimen", A], ["lille heimen", B]]);
   });
 
   it("uses the user's choice for unknown names, or skips them", () => {

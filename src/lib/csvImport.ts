@@ -67,6 +67,10 @@ export type ErrorCode =
 
 export type RowError = { field: Column; code: ErrorCode };
 
+/** Accepted, but shown in yellow so the user can check it. */
+export type WarningCode = "treatment_missing";
+export type RowWarning = { field: Column; code: WarningCode };
+
 export type ParsedRow = {
   line: number; // line in the file (header = 1)
   raw: Record<Column, string>;
@@ -80,6 +84,7 @@ export type ParsedRow = {
   days?: number;
   treatment?: { method: TreatmentMethod; product: string; start: string; end?: string };
   errors: RowError[];
+  warnings?: RowWarning[]; // set by buildPlan
 };
 
 export type FileResult =
@@ -125,7 +130,10 @@ export function parseCsv(text: string): string[][] {
 }
 
 /** Name used to compare apiary names: case and surrounding/multiple spaces do not matter. */
-export const nameKey = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("nb");
+/** Removes leading and trailing whitespace, including no-break and zero-width spaces that spreadsheets leave behind. */
+export const clean = (s: string) => s.replace(/^[\s\u200b\u200c\u200d\u2060\ufeff]+|[\s\u200b\u200c\u200d\u2060\ufeff]+$/g, "");
+/** Apiary and hive names: trimmed, inner whitespace collapsed, case-insensitive. */
+export const nameKey = (s: string) => clean(s).replace(/\s+/g, " ").toLocaleLowerCase("nb");
 const codeKey = (s: string) => s.trim().toLocaleLowerCase("nb");
 
 /** "1,5" or "1.5" → 1.5; empty → undefined; anything else (incl. negative) → NaN. */
@@ -164,7 +172,7 @@ function validateRow(line: number, raw: Record<Column, string>, today: string): 
     return v ?? undefined;
   };
 
-  const row: ParsedRow = { line, raw, apiaryName: raw.bigard.trim(), hive: raw.kube.trim(), errors };
+  const row: ParsedRow = { line, raw, apiaryName: raw.bigard.replace(/\s+/g, " "), hive: raw.kube, errors };
   if (!row.apiaryName) err("bigard", "apiary_missing");
 
   // Count
@@ -219,7 +227,7 @@ export function readImportFile(text: string, today: string, bytes = new Blob([te
   if (bytes > MAX_FILE_BYTES) return { ok: false, error: "too_large" };
   const table = parseCsv(text).filter((r) => r.some((f) => f.trim() !== ""));
   if (table.length === 0) return { ok: false, error: "empty" };
-  const header = table[0].map((h) => h.trim().toLowerCase());
+  const header = table[0].map((h) => clean(h).toLowerCase());
   const missing = COLUMNS.filter((c) => !header.includes(c));
   const unknown = header.filter((h) => h && !(COLUMNS as readonly string[]).includes(h));
   if (missing.length || unknown.length) return { ok: false, error: "header", missing, unknown };
@@ -231,7 +239,8 @@ export function readImportFile(text: string, today: string, bytes = new Blob([te
   const rows: ParsedRow[] = [];
   lines.forEach((fields, i) => {
     if (i === 0 || !fields.some((f) => f.trim() !== "")) return;
-    const raw = Object.fromEntries(COLUMNS.map((c) => [c, fields[header.indexOf(c)] ?? ""])) as Record<Column, string>;
+    // Every field is trimmed before it is validated or matched.
+    const raw = Object.fromEntries(COLUMNS.map((c) => [c, clean(fields[header.indexOf(c)] ?? "")])) as Record<Column, string>;
     rows.push(validateRow(i + 1, raw, today));
   });
   return { ok: true, rows };
@@ -272,6 +281,7 @@ export type CountGroup = {
   value?: number;
   colonies: number;
   status: "new" | "duplicate" | "error";
+  warning?: WarningCode;
 };
 
 export type TreatmentItem = {
@@ -347,6 +357,9 @@ export function buildPlan(parsed: ParsedRow[], choice: ApiaryChoice): ImportPlan
     }
     const bad = g.some((r) => r.errors.some((e) => COUNT_ERROR_FIELDS.has(e.field)));
     const [apiaryId, date, method] = key.split("|") as [string, string, CountMethod];
+    // Drop after treatment without a treatment in the group: accepted, with a yellow warning on each row.
+    const warn = method === "treatment_drop" && !g.some((r) => r.raw.behandling);
+    if (warn) for (const r of g) r.warnings = [...(r.warnings ?? []), { field: "behandling", code: "treatment_missing" }];
     counts.push({
       key,
       apiaryId,
@@ -357,6 +370,7 @@ export function buildPlan(parsed: ParsedRow[], choice: ApiaryChoice): ImportPlan
       value: bad ? undefined : mergeValue(method, g),
       colonies: g.length,
       status: bad ? "error" : "new",
+      warning: warn ? "treatment_missing" : undefined,
     });
   }
 

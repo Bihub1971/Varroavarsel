@@ -139,6 +139,7 @@ export default function ImportPage() {
   const unresolvedCount = unknownNames.filter((n) => choice.get(n.key) === undefined).length;
   const newItems = body ? body.counts.length + body.treatments.length : 0;
   const errorRows = plan ? plan.rows.filter((r) => r.errors.length > 0) : [];
+  const warningRows = plan ? plan.rows.filter((r) => r.warnings?.length && r.errors.length === 0) : [];
   const apiaryName = (id: string) => apiaries?.find((a) => a.id === id)?.name ?? "";
   const blocked = unresolvedCount > 0 ? t.csvImport.blockedUnknown(unresolvedCount) : newItems === 0 ? t.csvImport.nothingNew : null;
 
@@ -326,6 +327,25 @@ export default function ImportPage() {
               </section>
             )}
 
+            {warningRows.length > 0 && (
+              <section className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+                <h3 className="font-semibold text-amber-900">
+                  <span aria-hidden>⚠ </span>
+                  {t.csvImport.warningsTitle(warningRows.length)}
+                </h3>
+                <p className="mb-2 text-xs text-stone-700">{t.csvImport.warningsHelp}</p>
+                <ul className="space-y-1.5">
+                  {warningRows.map((r) => (
+                    <li key={r.line} className="flex flex-wrap gap-x-2">
+                      <span className="font-medium">{t.csvImport.line(r.line)}</span>
+                      <span className="text-stone-600">{[r.raw.bigard, r.raw.dato, r.raw.metode, r.raw.kube].filter(Boolean).join(" · ")}</span>
+                      <span className="w-full text-amber-900">{r.warnings!.map((w) => t.csvImport.warnings[w.code]).join("; ")}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             {plan.counts.length > 0 && (
               <section className="text-sm">
                 <h3 className="mb-1 font-semibold">{t.csvImport.countsTitle}</h3>
@@ -351,7 +371,15 @@ export default function ImportPage() {
                           <td className={td}>{g.value === undefined ? "–" : `${formatNumber(g.value)} ${t.methods[g.method].unit}`}</td>
                           <td className={td}>{g.colonies}</td>
                           <td className={`${td} text-stone-500`}>{g.lines.join(", ")}</td>
-                          <td className={`${td} ${STATUS_CLASS[g.status]}`}>{t.csvImport.status[g.status]}</td>
+                          <td className={`${td} ${STATUS_CLASS[g.status]}`}>
+                            {t.csvImport.status[g.status]}
+                            {g.warning && g.status !== "error" && (
+                              <span className="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                                <span aria-hidden>⚠ </span>
+                                {t.csvImport.warnings[g.warning]}
+                              </span>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

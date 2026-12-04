@@ -5,7 +5,7 @@
 // Keep keys in English; only values are translated.
 
 import type { CellStatus, CountMethod, LossCause, LossSign, TreatmentMethod } from "../lib/types";
-import type { ErrorCode as ImportErrorCode } from "../lib/csvImport";
+import type { ErrorCode as ImportErrorCode, WarningCode as ImportWarningCode } from "../lib/csvImport";
 
 type MethodText = { label: string; unit: string; help: string };
 
@@ -162,7 +162,7 @@ export const nb = {
         "prosenten av summen av midd og bier; ellers brukes snittet av kubenes prosent.",
       "Naturlig nedfall: midd og nedfall_dager (antall døgn brettet sto inne). Vi regner midd per døgn for hver " +
         "kube og bruker snittet.",
-      "Nedfall etter behandling: antall midd per kube. Vi lagrer snittet per kube.",
+      "Nedfall etter behandling: antall midd per kube. Vi lagrer snittet per kube. Står ikke behandlingen i filen, får raden en gul advarsel, men lagres likevel.",
       "behandling: maursyre, oksalsyre_drypping, oksalsyre_fordamping, tymol, melkesyre, yngelstopp, " +
         "droneyngelfjerning eller annet. produkt og behandling_slutt kan stå tomme. En rad kan ha bare behandling.",
       "Desimaltall skrives med komma eller punktum. Lagre filen som CSV med semikolon i UTF-8 (i Excel: «CSV UTF-8»).",
@@ -193,6 +193,12 @@ export const nb = {
     unknownApiary: (name: string) => `«${name}» finnes ikke blant bigårdene dine.`,
     chooseApiary: "Velg bigård …",
     skipApiary: "Hopp over disse radene",
+    warnings: {
+      treatment_missing: "Behandling mangler",
+    } satisfies Record<ImportWarningCode, string>,
+    warningsTitle: (n: number) => `Advarsler (${n})`,
+    warningsHelp:
+      "Disse radene lagres, men sjekk dem gjerne. Nedfall etter behandling gir mest mening når behandlingen er registrert (kolonnen behandling, eller i skjemaet).",
     blockedUnknown: (n: number) => `Velg bigård for ${n} ${n === 1 ? "ukjent navn" : "ukjente navn"} først.`,
     errorsTitle: (n: number) => `Rader med feil (${n})`,
     errorsHelp: "En telling som inneholder en rad med feil, hoppes over i sin helhet. Rett filen og importer på nytt.",
