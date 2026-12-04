@@ -249,6 +249,17 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Login e-mail with both the link and the six-digit code (users from in-app browsers, e.g. Facebook, often
+# open the link in another browser). New users get the confirmation template, existing users magic_link;
+# both use the same content. The cloud project has the same templates (set via the Management API).
+[auth.email.template.magic_link]
+subject = "Logg inn på Varroavarsel"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.confirmation]
+subject = "Logg inn på Varroavarsel"
+content_path = "./supabase/templates/magic_link.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

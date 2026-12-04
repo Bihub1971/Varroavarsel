@@ -386,7 +386,9 @@ export const nb = {
 
   login: {
     title: "Logg inn eller registrer deg",
-    intro: "Du får en innloggingslenke på e-post. Du trenger ikke passord. Ny bruker opprettes automatisk.",
+    intro:
+      "Du får en innloggingslenke og en sekssifret kode på e-post. Du trenger ikke passord. Ny bruker opprettes " +
+      "automatisk.",
     email: "E-postadresse",
     consentSuffix:
       ". Posisjonen til bigårdene mine er bare synlig for meg, og kartet viser bare anonyme ruter.",
@@ -394,9 +396,21 @@ export const nb = {
     send: "Send innloggingslenke",
     sending: "Sender …",
     sentTitle: "Sjekk e-posten din",
-    sentPrefix: "Vi har sendt en innloggingslenke til ",
-    sentSuffix: ". Åpne lenken på denne enheten for å logge inn. Lenken er gyldig i én time.",
+    sentPrefix: "Vi har sendt en innloggingslenke og en kode til ",
+    sentSuffix: ". Åpne lenken på denne enheten for å logge inn. Lenken og koden er gyldige i én time.",
     otherEmail: "Bruk en annen e-postadresse",
+    codeHint: "Får du ikke logget inn med lenken? Skriv inn den sekssifrede koden fra e-posten i stedet.",
+    codeLabel: "Sekssifret kode",
+    codeSubmit: "Logg inn med kode",
+    codeChecking: "Logger inn …",
+    codeInvalid:
+      "Koden er feil eller utløpt. Sjekk at du har skrevet den riktig, og bruk koden fra den nyeste e-posten. " +
+      "Virker den fortsatt ikke, kan du få en ny e-post.",
+    codeError: "Noe gikk galt. Prøv igjen om litt.",
+    resend: "Send ny e-post",
+    resending: "Sender …",
+    resent: "Ny e-post er sendt. Bruk lenken eller koden i den nye e-posten.",
+    resendWait: "Vent et minutt før du ber om en ny e-post.",
   },
 
   apiaries: {
