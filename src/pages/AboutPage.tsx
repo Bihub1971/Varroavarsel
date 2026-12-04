@@ -89,6 +89,7 @@ export default function AboutPage() {
       <section>
         <h2 className="mb-2 text-xl font-semibold">{t.about.howTitle}</h2>
         <p className="mb-3">{t.about.how}</p>
+        <p className="mb-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">{t.about.colorsNote}</p>
         <ul className="mb-4 space-y-2">
           {statuses.map((s) => (
             <li key={s} className="flex items-start gap-2">

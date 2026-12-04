@@ -58,8 +58,8 @@ export const nb = {
   status: {
     labels: {
       green: "Lavt middtrykk",
-      orange: "Moderat middtrykk – følg med",
-      red: "Høyt middtrykk – vurder behandling",
+      orange: "Moderat middtrykk",
+      red: "Høyt middtrykk",
       insufficient: "For få innmeldinger",
     } satisfies Record<CellStatus, string>,
     descriptions: {
@@ -597,8 +597,11 @@ export const nb = {
     title: "Om Varroavarsel",
     intro:
       "Varroavarsel er en gratis og reklamefri tjeneste der birøktere frivillig melder inn varroatellinger. Målet er " +
-      "å gi alle et bilde av middtrykket i nærområdet, slik at det blir lettere å velge riktig tidspunkt for " +
-      "behandling og å oppdage reinvasjon.",
+      "å gi alle et bilde av middtrykket i nærområdet og gjøre det lettere å oppdage reinvasjon.",
+    colorsNote:
+      "Varroavarsel viser bare tellinger som birøktere selv har meldt inn. Fargene er ingen anbefaling om " +
+      "behandling. Grensene er hentet fra faglige råd for bifolk som behandles mot varroa, og brukes her bare for " +
+      "å vise om middtrykket i et område er lavt, moderat eller høyt.",
     howTitle: "Hvordan kartet fungerer",
     how:
       "Landet er delt inn i sekskantede ruter på ca. 6 km på tvers (ca. 36 km²). For hver rute regner vi ut " +
