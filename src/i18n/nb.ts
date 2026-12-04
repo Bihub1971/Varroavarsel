@@ -334,7 +334,7 @@ export const nb = {
       "og deretter hver 3. uke ut oktober. Påminnelsen gjelder bigårder der du har registrert en avsluttet behandling.",
     consent:
       "Jeg samtykker til at Varroavarsel bruker e-postadressen min til å sende slike påminnelser. " +
-      "E-posten sendes via Brevo (Sendinblue SAS, EU). Jeg kan når som helst melde meg av.",
+      "E-posten sendes via Brevo SAS, Frankrike (EU). Jeg kan når som helst melde meg av.",
     on: "Påminnelser er slått på.",
     since: (date: string) => `Slått på ${date}.`,
     turnOn: "Slå på påminnelser",
@@ -515,8 +515,9 @@ export const nb = {
     ],
     whereTitle: "Hvor dataene lagres",
     where:
-      "Dataene lagres hos Supabase i EU (Irland). E-post (innloggingslenker og påminnelser) sendes via Brevo " +
-      "(Sendinblue SAS, Frankrike), som behandler e-postadressen din og innholdet i e-posten på våre vegne. " +
+      "Dataene lagres hos Supabase i EU (Irland). E-post (innloggingslenker og påminnelser) sendes via " +
+      "Brevo SAS, 17 rue de Salneuve, 75017 Paris, Frankrike (RCS Paris 498 019 298), som behandler " +
+      "e-postadressen din og innholdet i e-posten på våre vegne. " +
       "Påminnelser inneholder navnet du har gitt bigården. Bakgrunnskartet hentes fra OpenFreeMap, som da ser " +
       "IP-adressen din, slik alle kartfliser krever.",
     rightsTitle: "Dine rettigheter",
