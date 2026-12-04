@@ -14,6 +14,7 @@ const MySidePage = lazy(() => import("./pages/MySidePage"));
 const UnsubscribePage = lazy(() => import("./pages/UnsubscribePage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const DevelopmentPage = lazy(() => import("./pages/DevelopmentPage"));
+const ImportPage = lazy(() => import("./pages/ImportPage"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading, hasConsent } = useAuth();
@@ -38,6 +39,14 @@ export default function App() {
           element={
             <RequireAuth>
               <ApiariesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="mine-bigarder/importer"
+          element={
+            <RequireAuth>
+              <ImportPage />
             </RequireAuth>
           }
         />

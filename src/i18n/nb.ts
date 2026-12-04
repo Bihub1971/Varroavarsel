@@ -5,8 +5,17 @@
 // Keep keys in English; only values are translated.
 
 import type { CellStatus, CountMethod, LossCause, LossSign, TreatmentMethod } from "../lib/types";
+import type { ErrorCode as ImportErrorCode } from "../lib/csvImport";
 
 type MethodText = { label: string; unit: string; help: string };
+
+/** "2 tellinger og 1 behandling", "1 telling" (treatments only when there are any). */
+function importAmount(counts: number, treatments: number) {
+  const c = `${counts} ${counts === 1 ? "telling" : "tellinger"}`;
+  const tr = `${treatments} ${treatments === 1 ? "behandling" : "behandlinger"}`;
+  if (!treatments) return c;
+  return counts ? `${c} og ${tr}` : tr;
+}
 
 export const nb = {
   meta: {
@@ -133,6 +142,103 @@ export const nb = {
     reinvasionLine: "⚠ = tegn på reinvasjon: stigende nedfall etter behandling hos minst 2 birøktere i ruten",
   },
 
+  csvImport: {
+    title: "Importer tellinger",
+    intro:
+      "Har du tellinger i et regneark, kan du importere dem her. Filen leses bare på din maskin, og du ser hva som " +
+      "blir lagret før noe lagres.",
+    back: "Tilbake til Mine bigårder",
+    template: "Last ned mal (CSV)",
+    templateFile: "varroavarsel-mal.csv",
+    guideTitle: "Slik fyller du ut filen",
+    guide: [
+      "Én rad per kube og telling. Rader med samme bigård, dato og metode slås sammen til én telling, og antall " +
+        "kuber blir antall bifolk som er talt.",
+      "bigard: navnet på bigården slik det står under Mine bigårder. Stemmer det ikke, velger du riktig bigård " +
+        "etter at filen er lest.",
+      "dato, behandling_start og behandling_slutt: dd.mm.åååå, for eksempel 15.08.2026.",
+      "metode: naturlig_nedfall, alkoholvask, melisrulling eller nedfall_etter_behandling.",
+      "Alkoholvask og melisrulling: fyll ut prosent, eller midd og antall_bier. Har alle kubene antall_bier, regnes " +
+        "prosenten av summen av midd og bier; ellers brukes snittet av kubenes prosent.",
+      "Naturlig nedfall: midd og nedfall_dager (antall døgn brettet sto inne). Vi regner midd per døgn for hver " +
+        "kube og bruker snittet.",
+      "Nedfall etter behandling: antall midd per kube. Vi lagrer snittet per kube.",
+      "behandling: maursyre, oksalsyre_drypping, oksalsyre_fordamping, tymol, melkesyre, yngelstopp, " +
+        "droneyngelfjerning eller annet. produkt og behandling_slutt kan stå tomme. En rad kan ha bare behandling.",
+      "Desimaltall skrives med komma eller punktum. Lagre filen som CSV med semikolon i UTF-8 (i Excel: «CSV UTF-8»).",
+      "Kubenavn brukes bare til å telle kuber og lagres ikke. Tellinger som finnes fra før (samme bigård, dato og " +
+        "metode), hoppes over.",
+    ],
+    chooseFile: "Velg CSV-fil",
+    reading: "Leser filen …",
+    fileRead: (name: string) => `Lest: ${name}`,
+    fileErrors: {
+      empty: "Filen har ingen rader under overskriftene.",
+      too_large: "Filen er for stor (maks 1 MB).",
+      too_many_rows: "Filen har for mange rader (maks 5000).",
+      header: "Overskriftene stemmer ikke med malen.",
+    },
+    headerMissing: (cols: string) => `Mangler: ${cols}.`,
+    headerUnknown: (cols: string) => `Ukjent: ${cols}.`,
+    apiariesTitle: "Bigårder i filen",
+    unknownApiary: (name: string) => `«${name}» finnes ikke blant bigårdene dine.`,
+    chooseApiary: "Velg bigård …",
+    skipApiary: "Hopp over disse radene",
+    mustChoose: "Velg bigård (eller hopp over) for alle navnene over før du lagrer.",
+    errorsTitle: (n: number) => `Rader med feil (${n})`,
+    errorsHelp: "En telling som inneholder en rad med feil, hoppes over i sin helhet. Rett filen og importer på nytt.",
+    line: (n: number) => `Rad ${n}`,
+    countsTitle: "Tellinger",
+    treatmentsTitle: "Behandlinger",
+    col: {
+      apiary: "Bigård",
+      date: "Dato",
+      method: "Metode",
+      value: "Verdi",
+      colonies: "Kuber",
+      rows: "Rader",
+      treatment: "Behandling",
+      period: "Periode",
+      status: "Status",
+    },
+    status: {
+      new: "Ny",
+      duplicate: "Finnes fra før – hoppes over",
+      error: "Feil i filen – hoppes over",
+    },
+    period: (from: string, to: string | null) => (to ? `${from} – ${to}` : `fra ${from}`),
+    skippedApiaryRows: (n: number) => `${n} rader hoppes over fordi du valgte å hoppe over bigården.`,
+    save: (counts: number, treatments: number) => `Lagre ${importAmount(counts, treatments)}`,
+    nothingNew: "Ingenting nytt å lagre.",
+    saving: "Lagrer …",
+    saved: (counts: number, treatments: number, skipped: number) =>
+      `Lagret ${importAmount(counts, treatments)}.` +
+      (skipped ? ` ${skipped} fantes fra før og ble hoppet over.` : ""),
+    saveError: "Noe gikk galt. Ingenting ble lagret. Prøv igjen.",
+    errors: {
+      apiary_missing: "Bigård mangler",
+      date_missing: "Dato mangler",
+      date_invalid: "Ugyldig dato (bruk dd.mm.åååå)",
+      date_future: "Datoen er fram i tid",
+      method_invalid: "Ukjent metode",
+      number_invalid: "Ugyldig tall",
+      percent_range: "Prosent kan ikke være over 100",
+      bees_invalid: "Antall bier må være et helt tall over 0",
+      mites_exceed_bees: "Flere midd enn bier",
+      percent_missing: "Fyll ut prosent, eller midd og antall_bier",
+      mites_missing: "Midd mangler",
+      days_missing: "nedfall_dager mangler",
+      days_invalid: "nedfall_dager må være over 0",
+      treatment_invalid: "Ukjent behandling",
+      treatment_missing: "Behandling mangler (produkt eller datoer er fylt ut)",
+      start_missing: "behandling_start mangler",
+      end_before_start: "Slutt er før start",
+      product_too_long: "Produkt er lengre enn 100 tegn",
+      hive_twice: "Samme kube to ganger for samme bigård, dato og metode",
+      treatment_conflict: "Samme behandling har ulik sluttdato eller produkt i ulike rader",
+    } satisfies Record<ImportErrorCode, string>,
+  },
+
   timeline: {
     label: "Tidslinje",
     now: "Nå",
@@ -226,6 +332,7 @@ export const nb = {
       "når minst 3 birøktere har meldt inn i samme rute.",
     loadError: "Kunne ikke hente bigårdene dine.",
     none: "Du har ingen bigårder ennå.",
+    importLink: "Importer tellinger fra CSV",
     unnamed: "Uten navn",
     colonies: (n: number) => `${n} bifolk`,
     report: "Meld inn",
@@ -261,6 +368,8 @@ export const nb = {
     treatment: "Behandling",
     started: "Startet",
     ended: "Avsluttet (tom hvis pågående)",
+    product: "Produkt (valgfritt)",
+    productPlaceholder: "F.eks. MAQS eller Oxuvar",
     note: "Notat (valgfritt, bare for deg)",
     submit: "Lagre telling",
     valueRange: (max: number) => `Verdien må være et tall mellom 0 og ${max}.`,
@@ -308,6 +417,7 @@ export const nb = {
       value: "Verdi",
     },
     treatmentsTitle: "Behandlinger",
+    treatmentWithProduct: (method: string, product: string) => `${method} (${product})`,
     treatmentPeriod: (method: string, from: string, to: string | null) =>
       to ? `${method}: ${from} – ${to}` : `${method}: fra ${from} (pågår)`,
     treatmentDrop: {

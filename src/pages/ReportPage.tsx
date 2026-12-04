@@ -21,6 +21,7 @@ export default function ReportPage() {
   const [tMethod, setTMethod] = useState<TreatmentMethod>("formic");
   const [tStart, setTStart] = useState("");
   const [tEnd, setTEnd] = useState("");
+  const [tProduct, setTProduct] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +75,7 @@ export default function ReportPage() {
         method: tMethod,
         started_on: tStart,
         ended_on: tEnd || null,
+        product: tProduct.trim() || null,
       });
       if (tError) {
         setState("error");
@@ -89,6 +91,7 @@ export default function ReportPage() {
     setWithTreatment(false);
     setTStart("");
     setTEnd("");
+    setTProduct("");
   }
 
   if (apiaries === null) return <p className="p-6 text-stone-500">{t.common.loading}</p>;
@@ -190,6 +193,16 @@ export default function ReportPage() {
                 <option key={m} value={m}>{t.treatments[m]}</option>
               ))}
             </select>
+          </label>
+          <label className="col-span-3 block">
+            <span className="mb-1 block text-xs font-medium">{t.report.product}</span>
+            <input
+              className={input}
+              maxLength={100}
+              value={tProduct}
+              placeholder={t.report.productPlaceholder}
+              onChange={(e) => setTProduct(e.target.value)}
+            />
           </label>
           <label className="col-span-3 block sm:col-span-1">
             <span className="mb-1 block text-xs font-medium">{t.report.started}</span>

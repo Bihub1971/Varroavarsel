@@ -101,7 +101,10 @@ export default function ApiariesPage() {
   return (
     <div className="mx-auto max-w-3xl p-4 sm:p-6">
       <h1 className="mb-1 text-xl font-bold">{t.apiaries.title}</h1>
-      <p className="mb-4 text-sm text-stone-600">{t.apiaries.intro}</p>
+      <p className="mb-2 text-sm text-stone-600">{t.apiaries.intro}</p>
+      <p className="mb-4 text-sm">
+        <Link to="/mine-bigarder/importer" className="font-medium text-honey-700 underline">{t.apiaries.importLink}</Link>
+      </p>
 
       {error && <p className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 

@@ -3,7 +3,14 @@ import { gridDisk } from "h3-js";
 import type { CellStatus, CountMethod, PublicCell, Threshold } from "./types";
 
 export type Count = { id: string; apiary_id: string; counted_on: string; method: CountMethod; value: number };
-export type Treatment = { id: string; apiary_id: string; method: string; started_on: string; ended_on: string | null };
+export type Treatment = {
+  id: string;
+  apiary_id: string;
+  method: string;
+  started_on: string;
+  ended_on: string | null;
+  product?: string | null;
+};
 
 /** Norbis interpretation of the mite drop after an oxalic acid treatment (total number of mites). */
 export type TreatmentDropLevel = "low" | "medium" | "high";

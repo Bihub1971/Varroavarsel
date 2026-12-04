@@ -48,7 +48,7 @@ export default function MySidePage() {
       const [a, c, tr, cells, hist] = await Promise.all([
         supabase.from("apiaries").select("id, name, h3_cell, country").order("created_at"),
         supabase.from("mite_counts").select("id, apiary_id, counted_on, method, value").order("counted_on"),
-        supabase.from("treatments").select("id, apiary_id, method, started_on, ended_on").order("started_on"),
+        supabase.from("treatments").select("id, apiary_id, method, product, started_on, ended_on").order("started_on"),
         supabase.rpc("public_cell_status", { window_days: 28 }),
         supabase.rpc("public_cell_status_history", { season_year: year }),
       ]);
@@ -228,7 +228,7 @@ export default function MySidePage() {
                 {treatments.map((tr) => (
                   <li key={tr.id}>
                     {t.mySide.treatmentPeriod(
-                      treatmentLabel(tr.method),
+                      tr.product ? t.mySide.treatmentWithProduct(treatmentLabel(tr.method), tr.product) : treatmentLabel(tr.method),
                       formatDate(tr.started_on),
                       tr.ended_on ? formatDate(tr.ended_on) : null,
                     )}

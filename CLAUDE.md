@@ -219,6 +219,16 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
   5 fargede ruter. Fylke etter rutas midtpunkt, med Kartverkets fylkesinndeling 2024 (CC BY 4.0, kreditert på
   Om-siden) i `src/lib/countyPolygons.ts`, generert av `scripts/build-county-polygons.mjs`.
 
+### CSV-import av tellinger
+- Siden «Importer tellinger» (`/mine-bigarder/importer`) leser CSV i nettleseren (`src/lib/csvImport.ts`): semikolon,
+  UTF-8 med/uten BOM, desimalkomma/-punktum, `dd.mm.åååå`. Kolonner: bigard;dato;metode;kube;midd;antall_bier;prosent;
+  nedfall_dager;behandling;produkt;behandling_start;behandling_slutt. Mal og veiledning på siden.
+- Rader med samme bigård, dato og metode slås sammen (én rad = én kube, antall bifolk = antall kuber): vask/rulling =
+  sum midd / sum bier når alle har antall_bier, ellers snitt av prosent; naturlig nedfall = snitt av midd/nedfall_dager;
+  nedfall etter behandling = sum midd / antall kuber. En gruppe med en feilrad hoppes over helt. Kubenavn lagres ikke.
+- Lagring via `public.import_counts(payload)` (security invoker, én transaksjon, RLS gjelder). Dubletter (samme bigård,
+  dato, metode / samme behandling og start) hoppes over og rapporteres. `treatments.product` (maks 100 tegn).
+
 ### E-postpåminnelser
 - Opt-in med eget samtykke på Min side. Plan per bigård: 3 uker etter siste avsluttede behandling, deretter hver
   3. uke til og med 31. oktober. Ikke mens en behandling pågår, og ikke hvis bigården er talt fra 3 dager før.
