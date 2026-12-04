@@ -14,7 +14,10 @@ import type { Apiary, CellStatus, CountMethod, PublicCell, Threshold } from "../
 import CountChart from "../components/CountChart";
 import AreaHexes from "../components/AreaHexes";
 import ReminderSettings from "../components/ReminderSettings";
+import MonthStrip from "../components/MonthStrip";
+import { cellHistory, completedMonths, currentSeasonYear, seasonMonths, type HistoryRow } from "../lib/history";
 import { t } from "../i18n";
+import { APP_COUNTRY } from "../config";
 
 type ApiaryRow = Pick<Apiary, "id" | "name" | "h3_cell" | "country">;
 type Data = {
@@ -23,6 +26,8 @@ type Data = {
   treatments: Treatment[];
   thresholds: Threshold[];
   cells: PublicCell[];
+  history: HistoryRow[];
+  months: string[];
 };
 
 const CHART_METHODS: Exclude<CountMethod, "treatment_drop">[] = ["natural_drop", "alcohol_wash", "sugar_roll"];
@@ -36,12 +41,16 @@ export default function MySidePage() {
 
   useEffect(() => {
     (async () => {
-      const [a, c, tr, th, cells] = await Promise.all([
+      // Thresholds first: the season months decide which history to fetch.
+      const th = await supabase.from("thresholds").select("country, method, month, green_below, red_above");
+      const season = seasonMonths((th.data ?? []) as Threshold[], APP_COUNTRY);
+      const year = currentSeasonYear(today, season);
+      const [a, c, tr, cells, hist] = await Promise.all([
         supabase.from("apiaries").select("id, name, h3_cell, country").order("created_at"),
         supabase.from("mite_counts").select("id, apiary_id, counted_on, method, value").order("counted_on"),
         supabase.from("treatments").select("id, apiary_id, method, started_on, ended_on").order("started_on"),
-        supabase.from("thresholds").select("country, method, month, green_below, red_above"),
         supabase.rpc("public_cell_status", { window_days: 28 }),
+        supabase.rpc("public_cell_status_history", { season_year: year }),
       ]);
       if (a.error || c.error || tr.error || th.error) return setError(true);
       const apiaries = (a.data ?? []) as ApiaryRow[];
@@ -55,9 +64,12 @@ export default function MySidePage() {
           red_above: Number(x.red_above),
         })),
         cells: (cells.data ?? []) as PublicCell[],
+        history: (hist.data ?? []) as HistoryRow[],
+        months: completedMonths(year, season, today),
       });
       setApiaryId(apiaries[0]?.id ?? "");
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const view = useMemo(() => {
@@ -139,6 +151,11 @@ export default function MySidePage() {
             <span className="font-medium">{t.mySide.area.neighbours}:</span> {t.mySide.area.neighbourSummary(tally)}
           </p>
           {area.some((a) => a.reinvasion) && <p className="text-amber-800">⚠ {t.mySide.area.reinvasionNearby}</p>}
+        </div>
+        <div className="w-full border-t border-stone-100 pt-2">
+          <h3 className="text-sm font-semibold">{t.mySide.area.historyTitle}</h3>
+          <p className="mb-1.5 text-xs text-stone-600">{t.mySide.area.historyHelp}</p>
+          <MonthStrip items={cellHistory(data.history, apiary.h3_cell, data.months)} />
         </div>
       </section>
 

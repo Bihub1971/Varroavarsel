@@ -92,6 +92,7 @@ Miljøvariabler: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_MAP_STYLE_
 
 ```sh
 node scripts/seed-local-demo.mjs           # 5 testbirøktere ved Mandal/Kristiansand, databasedato 2026-09-25
+node scripts/seed-local-demo.mjs --date 2026-12-04  # hele sesongen avsluttet: tidslinje mai–oktober, Utvikling-siden
 node scripts/seed-local-demo.mjs --remove  # fjern demodata og tilbakestill datoen
 ```
 

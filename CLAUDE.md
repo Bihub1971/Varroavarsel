@@ -208,6 +208,17 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
 `natural_drop` (som august–september). `treatment_drop` vises bare på Min side med Norbis-tolkning
 (< 250 lavt, 250–1000 moderat, > 1000 endre strategi) og brukes aldri i trafikklyset.
 
+### Utvikling over tid
+- `public_cell_status_history(season_year)` (tynn innpakning av `private.current_cell_status_history`) gir
+  trafikklyset per avsluttet kalendermåned: `private.cell_status` med vinduet satt til nøyaktig én måned, så
+  MIN_REPORTERS (3 ulike brukere per rute og måned), terskler og reinvasjonsflagg gjelder per måned. Bare hele,
+  avsluttede måneder i år 2026..i dag; ingen frie datoer.
+- Kartet har en tidslinje (glidebryter + avspilling) med sesongmånedene (måneder med terskler) og «Nå». Popupen og
+  Min side viser status per måned for ruta. Siden «Utvikling» (`/utvikling`) viser andel grønne/oransje/røde ruter
+  per måned for landet og per fylke, beregnet i nettleseren fra de offentlige dataene; en måned vises bare med minst
+  5 fargede ruter. Fylke etter rutas midtpunkt, med Kartverkets fylkesinndeling 2024 (CC BY 4.0, kreditert på
+  Om-siden) i `src/lib/countyPolygons.ts`, generert av `scripts/build-county-polygons.mjs`.
+
 ### E-postpåminnelser
 - Opt-in med eget samtykke på Min side. Plan per bigård: 3 uker etter siste avsluttede behandling, deretter hver
   3. uke til og med 31. oktober. Ikke mens en behandling pågår, og ikke hvis bigården er talt fra 3 dager før.
@@ -242,7 +253,8 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
 5. **Meld inn tap:** høsttap (okt–des) og vintertap (mars–mai) per bigård. Forhåndsutfyll colonies_start
    fra forrige innmelding. Enkle avkrysninger for tegn og mistenkt årsak, med hjelpetekst og bilder av typiske
    funn i døde kuber.
-6. **Min side:** egne tellinger som graf over tid, egen celles status og nabocellene.
+6. **Min side:** egne tellinger som graf over tid, egen celles status og nabocellene, og egen rute per måned.
+6b. **Utvikling:** andel grønne/oransje/røde ruter per måned for landet og per fylke.
 7. **Om og personvern:** hvordan anonymisering og farger fungerer, kontakt, slett konto.
 
 ## Faser

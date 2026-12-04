@@ -5,7 +5,7 @@ import { COUNTRY_POLYGONS } from "./countryPolygons.ts";
 export const SUPPORTED_COUNTRIES = ["NO", "DK"] as const;
 export type Country = (typeof SUPPORTED_COUNTRIES)[number];
 
-type Ring = number[][]; // [lng, lat][]
+export type Ring = number[][]; // [lng, lat][]
 
 function inRing(lng: number, lat: number, ring: Ring): boolean {
   let inside = false;
@@ -18,7 +18,7 @@ function inRing(lng: number, lat: number, ring: Ring): boolean {
 }
 
 /** Polygon = [outer, ...holes] */
-function inPolygon(lng: number, lat: number, polygon: Ring[]): boolean {
+export function inPolygon(lng: number, lat: number, polygon: Ring[]): boolean {
   if (!inRing(lng, lat, polygon[0])) return false;
   for (let k = 1; k < polygon.length; k++) if (inRing(lng, lat, polygon[k])) return false;
   return true;

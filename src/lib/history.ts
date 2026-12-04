@@ -1,0 +1,84 @@
+// Development over time: helpers for the timeline on the map, the month strip and the share charts.
+// All input comes from public_cell_status_history (public aggregates only).
+import type { CellStatus, PublicCell } from "./types";
+
+export type HistoryRow = PublicCell & { month: string }; // month = first day, "YYYY-MM-01"
+export const NOW = "now";
+export type Position = typeof NOW | string;
+
+/** A month-chart (or county) is only shown with at least this many coloured cells. */
+export const MIN_SHARE_CELLS = 5;
+/** First season with data (the service started in 2026; the database rejects earlier years). */
+export const FIRST_SEASON = 2026;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+export const monthStart = (year: number, month: number) => `${year}-${pad(month)}-01`;
+/** First day of the following month: a month is complete when this is <= today. */
+const nextMonthStart = (year: number, month: number) =>
+  month === 12 ? monthStart(year + 1, 1) : monthStart(year, month + 1);
+
+/** Season months for a country = months with thresholds (sorted, unique). */
+export function seasonMonths(thresholds: { country: string; month: number }[], country: string): number[] {
+  return [...new Set(thresholds.filter((t) => t.country === country).map((t) => t.month))].sort((a, b) => a - b);
+}
+
+/** Completed season months of a year, as "YYYY-MM-01". */
+export function completedMonths(year: number, months: number[], today: string): string[] {
+  return months.filter((m) => nextMonthStart(year, m) <= today).map((m) => monthStart(year, m));
+}
+
+/** The season to show: this year once a season month is complete, else last year. */
+export function currentSeasonYear(today: string, months: number[]): number {
+  const year = Number(today.slice(0, 4));
+  return completedMonths(year, months, today).length > 0 || year <= FIRST_SEASON ? year : year - 1;
+}
+
+export function seasonYears(today: string, months: number[]): number[] {
+  const last = currentSeasonYear(today, months);
+  const years: number[] = [];
+  for (let y = last; y >= FIRST_SEASON; y--) years.push(y);
+  return years;
+}
+
+/** Slider positions: completed months of the season, then "now" (live 4-week map). */
+export function positions(year: number, months: number[], today: string): Position[] {
+  return [...completedMonths(year, months, today), NOW];
+}
+
+/** "Now" during the season (or before any month is complete), otherwise the latest completed month. */
+export function defaultPosition(pos: Position[], months: number[], today: string): Position {
+  const inSeason = months.includes(Number(today.slice(5, 7)));
+  const months_ = pos.filter((p) => p !== NOW);
+  return inSeason || months_.length === 0 ? NOW : months_[months_.length - 1];
+}
+
+export function cellsForMonth(rows: HistoryRow[], month: string): PublicCell[] {
+  return rows.filter((r) => r.month === month);
+}
+
+export type MonthStatus = { month: string; status: CellStatus; reinvasion: boolean };
+
+/** One cell's status per month; months without enough reporters are "insufficient". */
+export function cellHistory(rows: HistoryRow[], cell: string, months: string[]): MonthStatus[] {
+  const own = new Map(rows.filter((r) => r.h3_cell === cell).map((r) => [r.month, r]));
+  return months.map((month) => {
+    const r = own.get(month);
+    return { month, status: r ? r.status : "insufficient", reinvasion: !!r?.reinvasion_flag };
+  });
+}
+
+export type MonthShares = { month: string; green: number; orange: number; red: number; total: number; enough: boolean };
+
+/** Number of green/orange/red cells per month (optionally only cells matching `include`). */
+export function monthShares(rows: HistoryRow[], months: string[], include: (cell: string) => boolean = () => true): MonthShares[] {
+  return months.map((month) => {
+    const s = { month, green: 0, orange: 0, red: 0, total: 0, enough: false };
+    for (const r of rows) {
+      if (r.month !== month || !include(r.h3_cell)) continue;
+      s[r.status]++;
+      s.total++;
+    }
+    s.enough = s.total >= MIN_SHARE_CELLS;
+    return s;
+  });
+}

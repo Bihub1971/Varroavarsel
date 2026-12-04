@@ -132,6 +132,8 @@ export default function AboutPage() {
         <p>{t.about.reinvasion}</p>
         <h3 className="mt-4 font-semibold">{t.about.lossTitle}</h3>
         <p>{t.about.loss}</p>
+        <h3 className="mt-4 font-semibold">{t.about.timelineTitle}</h3>
+        <p>{t.about.timeline}</p>
         <h3 className="mt-4 font-semibold">{t.about.remindersTitle}</h3>
         <p>{t.about.reminders}</p>
       </section>

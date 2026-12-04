@@ -65,6 +65,16 @@ export function formatDate(iso: string) {
   });
 }
 
+/** "august 2026" */
+export function formatMonth(iso: string) {
+  return new Date(iso.slice(0, 7) + "-15T12:00:00").toLocaleDateString(t.meta.locale, { month: "long", year: "numeric" });
+}
+
+/** "aug." */
+export function formatMonthShort(iso: string) {
+  return new Date(iso.slice(0, 7) + "-15T12:00:00").toLocaleDateString(t.meta.locale, { month: "short" });
+}
+
 export function formatNumber(n: number) {
   return n.toLocaleString(t.meta.locale);
 }

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Demo data for the LOCAL Supabase stack only: 5 test beekeepers around Mandal and Kristiansand
 // with mite counts in September 2026, and the database clock set to 2026-09-25 so the map shows
-// traffic lights and a reinvasion flag.
+// traffic lights and a reinvasion flag. Monthly natural-drop counts June–October in Agder and Vestfold
+// feed the timeline and the Utvikling page (only counts up to the demo date are inserted).
 //
 //   node scripts/seed-local-demo.mjs            seed (replaces earlier demo data)
+//   node scripts/seed-local-demo.mjs --date 2026-12-04   whole season complete (timeline May–October)
 //   node scripts/seed-local-demo.mjs --remove   remove demo users and reset the clock
 //
 // Test users log in with magic link in Mailpit (http://127.0.0.1:54324): demo1@example.test … demo5@example.test.
@@ -81,6 +83,12 @@ const places = {
   mandal: [58.029, 7.459], // green
   sogne: [58.094, 7.789], // red
   vennesla: [58.268, 7.969], // only 2 beekeepers: grey on the map
+  // Timeline only (monthly counts below): Agder gets 6 coloured cells, Vestfold 2 (too few for its chart).
+  lillesand: [58.249, 8.377],
+  grimstad: [58.341, 8.593],
+  arendal: [58.461, 8.772],
+  larvik: [59.053, 10.027],
+  sandefjord: [59.131, 10.216],
 };
 
 const apiaries = [
@@ -116,6 +124,34 @@ const apiaries = [
   { owner: 5, place: "vennesla", name: "Hunsfoss", colonies: 4, d: [0.006, -0.008],
     counts: [["2026-09-18", "natural_drop", 0.6]] },
 ];
+
+// Timeline places: one apiary per owner.
+const timelineOwners = { lillesand: [1, 2, 4], grimstad: [2, 3, 5], arendal: [1, 3, 4], larvik: [1, 2, 5], sandefjord: [3, 4, 5] };
+const offsets = [[0.004, -0.006], [-0.006, 0.008], [0.009, 0.01]];
+for (const [place, owners] of Object.entries(timelineOwners)) {
+  owners.forEach((owner, i) => apiaries.push({ owner, place, name: `${place[0].toUpperCase()}${place.slice(1)} ${i + 1}`, colonies: 4, d: offsets[i], counts: [] }));
+}
+
+// Monthly natural drop (mites/day) on the 15th, one value per apiary of the place (in list order).
+// June–July: green < 2, red > 5; August–October: green < 1, red > 2.
+const monthly = {
+  kristiansand: { "06": [0.5, 0.8, 0.6, 1.0], "07": [1.5, 1.8, 1.2, 2.5], "08": [null, null, 1.4, 1.2], "10": [2.4, 2.1, 1.5, 2.6] },
+  mandal: { "06": [0.3, 0.5, 0.2], "07": [0.8, 1.0, 0.6], "08": [0.4, 0.6, 0.5], "10": [0.5, 0.4, 0.6] },
+  sogne: { "06": [1.0, 1.5, 1.2], "07": [3.0, 2.5, 4.0], "08": [2.5, 3.0, 2.2], "10": [1.8, 2.4, 2.6] },
+  lillesand: { "06": [0.4, 0.6, 0.5], "07": [1.0, 2.4, 1.5], "08": [0.8, 1.4, 1.2], "09": [0.9, 0.7, 1.1], "10": [0.6, 0.5, 0.4] },
+  grimstad: { "06": [0.8, 1.1, 0.9], "07": [2.2, 2.8, 1.9], "08": [1.5, 1.8, 2.6], "09": [2.5, 3.1, 2.2], "10": [1.2, 1.6, 1.4] },
+  arendal: { "06": [0.3, 0.4, 0.6], "07": [0.9, 1.2, 0.7], "08": [0.6, 0.5, 0.9], "09": [0.8, 0.6, 0.7], "10": [0.5, 0.3, 0.6] },
+  larvik: { "07": [1.2, 0.9, 1.5], "08": [1.2, 1.6, 0.9] },
+  sandefjord: { "07": [2.6, 3.1, 2.2], "08": [2.1, 2.5, 1.9] },
+};
+for (const [place, byMonth] of Object.entries(monthly)) {
+  const list = apiaries.filter((a) => a.place === place);
+  for (const [mm, values] of Object.entries(byMonth)) {
+    const date = `2026-${mm}-15`;
+    if (date > DEMO_DATE) continue;
+    values.forEach((v, i) => v !== null && list[i].counts.push([date, "natural_drop", v]));
+  }
+}
 
 const cells = {};
 for (const a of apiaries) {
@@ -181,6 +217,10 @@ if (existsSync(fnEnv)) {
 const { rows: status } = await db.query("select * from public.public_cell_status(28)");
 const name = Object.fromEntries(Object.entries(cells).map(([p, s]) => [[...s][0], p]));
 console.log(`Seeded 5 demo users, ${apiaries.length} apiaries. Database clock: ${DEMO_DATE}.`);
+const { rows: hist } = await db.query(
+  "select to_char(month, 'YYYY-MM') as month, count(*)::int as n from public.public_cell_status_history(2026) group by month order by month",
+);
+console.log(`Timeline: ${hist.map((h) => `${h.month}: ${h.n} cells`).join(", ") || "no completed months yet"}`);
 for (const r of status) {
   console.log(`  ${name[r.h3_cell] ?? r.h3_cell}: ${r.status}, ${r.reporters}${r.reinvasion_flag ? ", reinvasion ⚠" : ""}`);
 }

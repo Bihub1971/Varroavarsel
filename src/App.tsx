@@ -13,6 +13,7 @@ const LossesPage = lazy(() => import("./pages/LossesPage"));
 const MySidePage = lazy(() => import("./pages/MySidePage"));
 const UnsubscribePage = lazy(() => import("./pages/UnsubscribePage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
+const DevelopmentPage = lazy(() => import("./pages/DevelopmentPage"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading, hasConsent } = useAuth();
@@ -30,6 +31,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<MapPage />} />
+        <Route path="utvikling" element={<DevelopmentPage />} />
         <Route path="logg-inn" element={<LoginPage />} />
         <Route
           path="mine-bigarder"

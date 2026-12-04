@@ -37,11 +37,13 @@ export const nb = {
     losses: "Meld inn tap",
     apiaries: "Mine bigårder",
     mySide: "Min side",
+    development: "Utvikling",
     about: "Om og personvern",
     login: "Logg inn",
     logout: "Logg ut",
     openMenu: "Åpne meny",
     closeMenu: "Lukk meny",
+    menu: "Meny",
   },
 
   status: {
@@ -132,6 +134,60 @@ export const nb = {
       "Minst 2 birøktere i ruta ser stigende naturlig nedfall etter avsluttet behandling. " +
       "Midd kan komme inn fra nabobigårder eller ville bifolk.",
   },
+
+  timeline: {
+    label: "Tidslinje",
+    now: "Nå",
+    nowLong: "Nå (siste 4 uker)",
+    play: "Spill av månedene",
+    pause: "Stopp avspillingen",
+    season: "Sesong",
+    monthLegend: "Hele kalendermåneden. Hver rute vises bare når minst 3 birøktere har meldt inn den måneden.",
+    historyTitle: "Status per måned",
+    historyEmpty: "Ingen avsluttede måneder ennå denne sesongen.",
+    insufficientMonth:
+      "Færre enn 3 ulike birøktere meldte inn denne måneden. Ruta vises ikke for å beskytte dem som har meldt inn.",
+  },
+
+  development: {
+    title: "Utvikling over tid",
+    intro:
+      "Andelen grønne, oransje og røde ruter per måned. Hver måned beregnes bare på tellingene i den måneden, " +
+      "og en rute teller bare når minst 3 birøktere har meldt inn. Grå ruter er ikke med.",
+    national: "Hele landet",
+    county: "Per fylke",
+    chooseCounty: "Velg fylke",
+    countyNote: (n: number) =>
+      `En måned vises bare når det er minst ${n} fargede ruter. Ruter plasseres i fylket der midtpunktet ligger.`,
+    tooLittle: "For lite data",
+    cells: (n: number) => `${n} fargede ruter`,
+    cellsHeader: "Fargede ruter",
+    noMonths: "Ingen avsluttede måneder ennå. Utviklingen vises når første måned i sesongen er over.",
+    tableTitle: "Vis som tabell",
+    month: "Måned",
+    share: (pct: string, n: number) => `${pct} % (${n})`,
+    tooltip: (label: string, pct: string, n: number) => `${label}: ${pct} % (${n} ruter)`,
+    chartLabel: (place: string) => `Andel ruter per status og måned, ${place}`,
+    loadError: "Kunne ikke hente data. Prøv å laste siden på nytt.",
+  },
+
+  counties: {
+    "03": "Oslo",
+    "11": "Rogaland",
+    "15": "Møre og Romsdal",
+    "18": "Nordland",
+    "31": "Østfold",
+    "32": "Akershus",
+    "33": "Buskerud",
+    "34": "Innlandet",
+    "39": "Vestfold",
+    "40": "Telemark",
+    "42": "Agder",
+    "46": "Vestland",
+    "50": "Trøndelag",
+    "55": "Troms",
+    "56": "Finnmark",
+  } as Record<string, string>,
 
   map: {
     ariaLabel: "Kart over varroastatus",
@@ -230,6 +286,8 @@ export const nb = {
       neighbourSummary: (parts: string[]) => parts.join(", "),
       count: (n: number, label: string) => `${n} ${label.toLowerCase()}`,
       reinvasionNearby: "Tegn på reinvasjon i området",
+      historyTitle: "Din rute per måned",
+      historyHelp: "Fargen på det offentlige kartet for hele kalendermåneder denne sesongen.",
     },
     reinvasion: {
       title: "Stigende nedfall etter behandling",
@@ -384,7 +442,7 @@ export const nb = {
 
   lossMap: {
     layerTitle: "Vis på kartet",
-    mites: "Varroa siste 4 uker",
+    mites: "Varroa",
     notYet: (label: string, date: string) => `Tapskartet for ${label} vises fra ${date}.`,
     statusLabels: {
       green: "Under 10 % tap",
@@ -423,6 +481,12 @@ export const nb = {
       "alle innmeldte bifolk i ruta; sammenslåtte bifolk regnes ikke som tap. Under 10 % er grønn, 10–20 % oransje " +
       "og over 20 % rød (foreløpige grenser). Vi viser også andel innmeldinger med mistenkt varroa/virus, " +
       "avrundet til nærmeste 10 %. Også her kreves minst 3 ulike birøktere per rute.",
+    timelineTitle: "Tidslinje og utvikling",
+    timeline:
+      "Med tidslinjen på kartet kan du se hver avsluttede måned i sesongen. Da beregnes fargen bare på tellingene " +
+      "i den kalendermåneden, med samme grenser og samme krav om minst 3 birøktere per rute og måned. Siden " +
+      "«Utvikling» viser andelen grønne, oransje og røde ruter per måned for hele landet og per fylke (bare måneder " +
+      "med minst 5 fargede ruter). Fylkesgrensene er fra Kartverket (Administrative enheter fylker, CC BY 4.0).",
     remindersTitle: "E-postpåminnelser",
     reminders:
       "Slår du på påminnelser på Min side, får du en e-post om å telle naturlig nedfall 3 uker etter at en " +

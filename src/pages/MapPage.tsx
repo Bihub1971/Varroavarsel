@@ -4,7 +4,21 @@ import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import { supabase } from "../lib/supabase";
 import { cellCenter, cellRing, cellsInBounds, cellOnLand } from "../lib/h3";
-import { formatDate, formatNumber, STATUS_COLORS, todayIso } from "../lib/labels";
+import { formatDate, formatMonth, formatMonthShort, formatNumber, STATUS_COLORS, todayIso } from "../lib/labels";
+import {
+  cellHistory,
+  cellsForMonth,
+  completedMonths,
+  currentSeasonYear,
+  defaultPosition,
+  NOW,
+  positions as timelinePositions,
+  seasonMonths,
+  seasonYears,
+  type HistoryRow,
+  type Position,
+} from "../lib/history";
+import TimeSlider from "../components/TimeSlider";
 import { nextPublication, publishedPeriods, type SeasonPeriod } from "../lib/seasons";
 import type { CellStatus, PublicCell, PublicLossCell } from "../lib/types";
 import Legend from "../components/Legend";
@@ -108,7 +122,31 @@ function gridFeatures(map: MlMap, known: Set<string>): FC {
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const para = (text: string, style = "font-size:13px") => `<p style="margin:6px 0 0;${style}">${esc(text)}</p>`;
 
-function popupHtml(mode: MapMode, cell?: AnyCell) {
+type Timeline = { position: Position; history: HistoryRow[] | null; months: string[] };
+
+/** name="value" for HTML strings; value must already be escaped. */
+const htmlAttr = (name: string, value: string) => `${name}="${value}"`;
+
+/** Status per completed month for one cell: small squares with month and status as text. */
+function monthStripHtml(timeline: Timeline, h3: string | undefined) {
+  if (!h3 || !timeline.history || timeline.months.length === 0) return "";
+  const items = cellHistory(timeline.history, h3, timeline.months);
+  const squares = items
+    .map((m) => {
+      const label = esc(`${formatMonth(m.month)}: ${t.status.labels[m.status]}`);
+      const ring = m.month === timeline.position ? "box-shadow:0 0 0 2px #fff,0 0 0 4px #1c1917;" : "";
+      return `<li ${htmlAttr("title", label)} style="display:flex;flex-direction:column;align-items:center;width:30px">
+        <span style="display:flex;align-items:center;justify-content:center;width:26px;height:18px;border-radius:3px;font-size:11px;
+          background:${STATUS_COLORS[m.status]};border:1px solid rgba(28,25,23,.6);${ring}">${m.reinvasion ? "⚠" : ""}</span>
+        <span aria-hidden="true" style="font-size:10px;color:#57534e">${esc(formatMonthShort(m.month))}</span>
+        <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${label}</span></li>`;
+    })
+    .join("");
+  return `<p style="margin:8px 0 2px;font-size:12px;font-weight:600">${esc(t.timeline.historyTitle)}</p>
+    <ol style="display:flex;flex-wrap:wrap;gap:3px;margin:0;padding:0;list-style:none">${squares}</ol>`;
+}
+
+function popupHtml(mode: MapMode, cell: AnyCell | undefined, timeline: Timeline, h3?: string) {
   const status: CellStatus = cell ? cell.status : "insufficient";
   const losses = mode.kind === "losses";
   const title = losses ? t.lossMap.statusLabels[status] : t.status.labels[status];
@@ -126,14 +164,17 @@ function popupHtml(mode: MapMode, cell?: AnyCell) {
     html += para(t.reporters[c.reporters] ?? c.reporters);
     return html + "</div>";
   }
-  html += para(t.status.descriptions[status], "font-size:13px;color:#57534e");
+  if (timeline.position !== NOW) html += para(formatMonth(timeline.position), "font-size:12px;color:#78716c");
+  const description =
+    status === "insufficient" && timeline.position !== NOW ? t.timeline.insufficientMonth : t.status.descriptions[status];
+  html += para(description, "font-size:13px;color:#57534e");
   if (cell) {
     const c = cell as PublicCell;
     html += para(t.reporters[c.reporters] ?? c.reporters);
     if (c.reinvasion_flag) html += para(`⚠ ${t.map.reinvasion}`, "font-size:13px;color:#b45309");
     html += para(t.map.lastCount(formatDate(c.updated_at)), "font-size:12px;color:#78716c");
   }
-  return html + "</div>";
+  return html + monthStripHtml(timeline, h3) + "</div>";
 }
 
 const modeKey = (m: MapMode) => (m.kind === "mites" ? "mites" : `${m.season}|${m.period}`);
@@ -147,6 +188,15 @@ export default function MapPage() {
   const [mode, setMode] = useState<MapMode>({ kind: "mites" });
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  // Timeline (mites only): completed months of the season + "now".
+  const [months, setMonths] = useState<number[] | null>(null);
+  const [year, setYear] = useState<number | null>(null);
+  const [history, setHistory] = useState<HistoryRow[] | null>(null);
+  const [position, setPosition] = useState<Position>(NOW);
+  const [playing, setPlaying] = useState(false);
+  const timelineRef = useRef<Timeline>({ position: NOW, history: null, months: [] });
+  const panel = useRef<HTMLDivElement>(null);
+  const [panelHeight, setPanelHeight] = useState(120);
   const known = useRef(new Set<string>());
   const byId = useRef(new Map<string, AnyCell>());
 
@@ -267,7 +317,7 @@ export default function MapPage() {
       const cell = byId.current.get(hit.properties?.h3_cell as string);
       new maplibregl.Popup({ closeButton: true, maxWidth: "260px" })
         .setLngLat(e.lngLat)
-        .setHTML(popupHtml(modeRef.current, cell))
+        .setHTML(popupHtml(modeRef.current, cell, timelineRef.current, hit.properties?.h3_cell as string | undefined))
         .addTo(map);
     });
     for (const layer of ["cells-dot", "cells-fill", "grid-fill"]) {
@@ -279,6 +329,69 @@ export default function MapPage() {
       map.remove();
       mapRef.current = null;
     };
+  }, []);
+
+  // Season months (= months with thresholds) decide the timeline positions.
+  useEffect(() => {
+    supabase
+      .from("thresholds")
+      .select("country, month")
+      .eq("country", APP_COUNTRY)
+      .then(({ data }) => {
+        const m = seasonMonths(data ?? [], APP_COUNTRY);
+        setMonths(m);
+        setYear(currentSeasonYear(today, m));
+      });
+  }, [today]);
+  const years = useMemo(() => (months ? seasonYears(today, months) : []), [months, today]);
+  const monthList = useMemo(() => (months && year ? completedMonths(year, months, today) : []), [months, year, today]);
+  const pos = useMemo(() => (months && year ? timelinePositions(year, months, today) : [NOW]), [months, year, today]);
+  // Default position whenever the season changes: "now" in the season, else its last month.
+  useEffect(() => {
+    if (!months || year === null) return;
+    setPlaying(false);
+    setPosition(year === currentSeasonYear(today, months) ? defaultPosition(pos, months, today) : pos[pos.length - 2] ?? NOW);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [months, year]);
+  useEffect(() => {
+    if (year === null) return;
+    let cancelled = false;
+    setHistory(null);
+    supabase.rpc("public_cell_status_history", { season_year: year }).then(({ data, error: rpcError }) => {
+      if (cancelled) return;
+      if (rpcError) setError(t.map.loadError);
+      setHistory((data ?? []) as HistoryRow[]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [year]);
+  timelineRef.current = { position, history, months: monthList };
+
+  // Playback: one month every 1.5 s, stops at "now".
+  useEffect(() => {
+    if (!playing) return;
+    const i = pos.indexOf(position);
+    if (i < 0 || i >= pos.length - 1) {
+      setPlaying(false);
+      return;
+    }
+    const id = setTimeout(() => setPosition(pos[i + 1]), 1500);
+    return () => clearTimeout(id);
+  }, [playing, position, pos]);
+  const togglePlay = () => {
+    if (playing) return setPlaying(false);
+    if (pos.indexOf(position) >= pos.length - 1) setPosition(pos[0]);
+    setPlaying(true);
+  };
+
+  // The legend starts below the top panel, whatever its height.
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setPanelHeight(el.offsetTop + el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   // Fetch the data for the selected layer (in parallel with the map style).
@@ -302,9 +415,16 @@ export default function MapPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeKey(mode)]);
 
+  // What the map shows: the live layer, or one completed month from the history.
+  const shown: AnyCell[] | null = useMemo(() => {
+    if (mode.kind === "losses" || position === NOW) return cells;
+    return history ? cellsForMonth(history, position) : null;
+  }, [mode.kind, position, cells, history]);
+
   // Draw when both the style and the data are ready.
   useEffect(() => {
     const map = mapRef.current;
+    const cells = shown;
     if (!map || !styleReady || !cells) return;
     known.current = new Set(cells.map((c) => c.h3_cell));
     byId.current = new Map(cells.map((c) => [c.h3_cell, c]));
@@ -312,8 +432,10 @@ export default function MapPage() {
     (map.getSource("cell-centers") as GeoJSONSource).setData(centerFeatures(cells));
     (map.getSource("reinvasion") as GeoJSONSource).setData(reinvasionFeatures(cells));
     (map.getSource("grid") as GeoJSONSource).setData(gridFeatures(map, known.current));
-    if (modeRef.current.kind === "mites") map.once("render", () => performance.mark("cells-rendered"));
-  }, [cells, styleReady]);
+    if (modeRef.current.kind === "mites" && timelineRef.current.position === NOW) {
+      map.once("render", () => performance.mark("cells-rendered"));
+    }
+  }, [shown, styleReady]);
 
   const select = (value: string) => {
     if (value === "mites") return setMode({ kind: "mites" });
@@ -325,7 +447,7 @@ export default function MapPage() {
     <div className="relative h-full min-h-0">
       {/* Inline style: maplibre-gl.css sets position: relative on the map container. */}
       <div ref={container} style={{ position: "absolute", inset: 0 }} aria-label={t.map.ariaLabel} />
-      <div className="absolute left-2 top-2 z-10 max-w-[70%] rounded-lg bg-white/95 p-2 text-sm shadow-md">
+      <div ref={panel} className="absolute left-2 top-2 z-10 w-72 max-w-[calc(100%-4rem)] rounded-lg bg-white/95 p-2 text-sm shadow-md">
         <label className="block">
           <span className="sr-only">{t.lossMap.layerTitle}</span>
           <select
@@ -344,6 +466,21 @@ export default function MapPage() {
             })}
           </select>
         </label>
+        {mode.kind === "mites" && pos.length > 1 && (
+          <TimeSlider
+            positions={pos}
+            value={position}
+            onChange={(p) => {
+              setPlaying(false);
+              setPosition(p);
+            }}
+            playing={playing}
+            onTogglePlay={togglePlay}
+            years={years}
+            year={year ?? 0}
+            onYear={setYear}
+          />
+        )}
         {published.length === 0 && (
           <p className="mt-1 text-xs text-stone-600">
             {t.lossMap.notYet(t.periods.label(upcoming.period, upcoming.season).toLowerCase(), formatDate(upcoming.published))}
@@ -351,10 +488,14 @@ export default function MapPage() {
         )}
       </div>
       {/* Between the layer selector and the attribution; the legend scrolls inside if it is too tall. */}
-      <div className="pointer-events-none absolute bottom-9 left-2 right-2 top-32 flex flex-col items-start justify-end sm:right-auto sm:w-80">
+      <div
+        className="pointer-events-none absolute bottom-9 left-2 right-2 flex flex-col items-start justify-end sm:right-auto sm:w-80"
+        style={{ top: panelHeight + 8 }}
+      >
         <Legend
           mode={mode.kind}
-          showReinvasion={mode.kind === "mites" && !!cells?.some((c) => "reinvasion_flag" in c && c.reinvasion_flag)}
+          monthView={mode.kind === "mites" && position !== NOW}
+          showReinvasion={mode.kind === "mites" && !!shown?.some((c) => "reinvasion_flag" in c && c.reinvasion_flag)}
           compactHint={showGridHint ? t.legend.zoomHint : undefined} />
       </div>
       {error && (

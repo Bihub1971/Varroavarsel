@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { t } from "../i18n";
 
+// Below lg the menu is a button with a dropdown list (the nav has too many items for one row).
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `block rounded px-3 py-2 text-sm font-medium ${
+  `block rounded px-3 py-2.5 text-base font-medium lg:px-2.5 lg:py-2 lg:text-sm ${
     isActive ? "bg-honey-100 text-honey-700" : "text-stone-700 hover:bg-stone-100"
   }`;
 
@@ -12,32 +13,62 @@ export default function Layout() {
   const { session, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const header = useRef<HTMLElement>(null);
+  const location = useLocation();
+
+  // Close on navigation, Escape and clicks outside the header.
+  useEffect(close, [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onDown = (e: PointerEvent) => !header.current?.contains(e.target as Node) && close();
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  const links: [string, string][] = [
+    ["/", t.nav.map],
+    ["/utvikling", t.nav.development],
+    ["/meld-inn", t.nav.report],
+    ["/meld-inn-tap", t.nav.losses],
+    ["/min-side", t.nav.mySide],
+    ["/mine-bigarder", t.nav.apiaries],
+    ["/om", t.nav.about],
+  ];
 
   return (
     <div className="flex h-full flex-col">
-      <header className="z-20 border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2">
-          <NavLink to="/" className="flex items-center gap-2 text-lg font-bold text-honey-700" onClick={close}>
+      <header ref={header} className="relative z-30 border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
+          <NavLink to="/" className="flex shrink-0 items-center gap-2 text-lg font-bold text-honey-700" onClick={close}>
             <span aria-hidden>🐝</span> {t.common.appName}
           </NavLink>
           <button
-            className="rounded p-2 text-stone-700 sm:hidden"
+            className="flex items-center gap-2 rounded border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-700 lg:hidden"
             aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={open}
+            aria-controls="main-nav"
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? "✕" : "☰"}
+            <span aria-hidden className="text-base leading-none">{open ? "✕" : "☰"}</span>
+            {t.nav.menu}
           </button>
-          <nav className={`${open ? "block" : "hidden"} absolute inset-x-0 top-12 border-b border-stone-200 bg-white p-2 sm:static sm:flex sm:gap-1 sm:border-0 sm:p-0`}>
-            <NavLink to="/" end className={linkClass} onClick={close}>{t.nav.map}</NavLink>
-            <NavLink to="/meld-inn" className={linkClass} onClick={close}>{t.nav.report}</NavLink>
-            <NavLink to="/meld-inn-tap" className={linkClass} onClick={close}>{t.nav.losses}</NavLink>
-            <NavLink to="/min-side" className={linkClass} onClick={close}>{t.nav.mySide}</NavLink>
-            <NavLink to="/mine-bigarder" className={linkClass} onClick={close}>{t.nav.apiaries}</NavLink>
-            <NavLink to="/om" className={linkClass} onClick={close}>{t.nav.about}</NavLink>
+          <nav
+            id="main-nav"
+            className={`${open ? "block" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-stone-200 bg-white p-2 shadow-lg lg:static lg:flex lg:max-h-none lg:items-center lg:gap-0.5 lg:overflow-visible lg:border-0 lg:p-0 lg:shadow-none`}
+          >
+            {links.map(([to, label]) => (
+              <NavLink key={to} to={to} end={to === "/"} className={linkClass} onClick={close}>
+                {label}
+              </NavLink>
+            ))}
             {session ? (
               <button
-                className="block w-full rounded px-3 py-2 text-left text-sm font-medium text-stone-700 hover:bg-stone-100 sm:w-auto"
+                className="block w-full rounded px-3 py-2.5 text-left text-base font-medium text-stone-700 hover:bg-stone-100 lg:w-auto lg:px-2.5 lg:py-2 lg:text-sm"
                 onClick={() => {
                   close();
                   signOut();
