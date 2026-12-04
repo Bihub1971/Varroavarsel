@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { formatDate, formatNumber, todayIso } from "../lib/labels";
@@ -17,20 +17,12 @@ import {
   type FileResult,
 } from "../lib/csvImport";
 import { t } from "../i18n";
+import { PRIMARY, SECONDARY, Step } from "../components/FormStep";
 
 type SaveResult = { inserted_counts: number; inserted_treatments: number; skipped_counts: unknown[]; skipped_treatments: unknown[] };
 
 const SKIP = "__skip__";
 const STATUS_CLASS = { new: "text-emerald-800", duplicate: "text-stone-500", error: "text-red-800" } as const;
-
-// Same look as the rest of the site, a size larger for the main actions on this page.
-const PRIMARY =
-  "inline-flex w-full items-center justify-center rounded-lg bg-honey-600 px-5 py-3 text-base font-semibold text-white " +
-  "hover:bg-honey-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-honey-700 " +
-  "disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600 sm:w-auto";
-const SECONDARY =
-  "inline-flex w-full items-center justify-center rounded-lg border border-stone-300 bg-white px-5 py-3 text-base " +
-  "font-medium text-stone-700 hover:bg-stone-50 sm:w-auto";
 
 function downloadTemplate() {
   const url = URL.createObjectURL(new Blob([templateCsv()], { type: "text/csv;charset=utf-8" }));
@@ -39,28 +31,6 @@ function downloadTemplate() {
   a.download = t.csvImport.templateFile;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function Step({ n, title, muted = false, children }: { n: number; title: string; muted?: boolean; children: ReactNode }) {
-  return (
-    <section className="rounded-lg border border-stone-200 bg-white p-4" aria-labelledby={`step-${n}`}>
-      <h2 id={`step-${n}`} className="mb-3 flex items-center gap-3 text-lg font-semibold">
-        <span
-          aria-hidden
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-            muted ? "bg-stone-200 text-stone-600" : "bg-honey-600 text-white"
-          }`}
-        >
-          {n}
-        </span>
-        <span>
-          <span className="sr-only">{t.csvImport.step(n)}: </span>
-          {title}
-        </span>
-      </h2>
-      {children}
-    </section>
-  );
 }
 
 export default function ImportPage() {

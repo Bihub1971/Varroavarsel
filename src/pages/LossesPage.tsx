@@ -3,9 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { formatDate, todayIso } from "../lib/labels";
 import { lossWindow, nextPeriod, openPeriod } from "../lib/seasons";
-import { countsValid, lossPct, prefillColoniesStart } from "../lib/losses";
+import { countsValid, lossPct, prefillColoniesStart, totalLost } from "../lib/losses";
 import type { Apiary, ColonyLoss, LossCause, LossSign } from "../lib/types";
 import { t } from "../i18n";
+import { FIELD, PRIMARY, SelectField, Step, StickyActions } from "../components/FormStep";
 
 type ApiaryOption = Pick<Apiary, "id" | "name" | "colony_count">;
 
@@ -166,7 +167,6 @@ export default function LossesPage() {
     setState("deleted");
   }
 
-  const input = "w-full rounded border border-stone-300 px-3 py-2";
   const numberField = (key: keyof Form, labelText: string, help?: string) => (
     <label className="block">
       <span className="mb-1 block text-sm font-medium">{labelText}</span>
@@ -175,116 +175,126 @@ export default function LossesPage() {
         inputMode="numeric"
         min={0}
         max={10000}
-        className={input}
+        placeholder="0"
+        className={FIELD}
         value={form[key] as string}
         onChange={(e) => set({ [key]: e.target.value } as Partial<Form>)}
       />
       {help && <span className="mt-0.5 block text-xs text-stone-600">{help}</span>}
     </label>
   );
+  const checkbox = (checked: boolean, onChange: () => void, text: string, help: string, key: string) => (
+    <label key={key} className="flex items-start gap-2 rounded-lg px-1 py-1 text-sm hover:bg-stone-50">
+      <input type="checkbox" className="mt-1" checked={checked} onChange={onChange} />
+      <span>
+        {text}
+        <span className="block text-xs text-stone-600">{help}</span>
+      </span>
+    </label>
+  );
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-lg space-y-4 p-4">
+    <form onSubmit={submit} className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
       <div>
         <h1 className="text-xl font-bold">{t.losses.title}</h1>
         <p className="text-sm text-stone-600">{t.losses.openUntil(label, formatDate(lossWindow(open.season, period).closes))}</p>
       </div>
 
-      {state === "saved" && (
-        <p className="rounded bg-green-50 px-3 py-2 text-sm text-green-800" role="status">{t.losses.saved}</p>
-      )}
-      {state === "deleted" && (
-        <p className="rounded bg-stone-100 px-3 py-2 text-sm text-stone-800" role="status">{t.losses.deleted}</p>
-      )}
-      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">{t.losses.apiary}</span>
-        <select className={input} value={apiaryId} onChange={(e) => { setApiaryId(e.target.value); setState("idle"); }}>
-          {apiaries.map((a, i) => (
-            <option key={a.id} value={a.id}>{a.name || t.report.apiaryFallback(i + 1)}</option>
-          ))}
-        </select>
-        {existing && <span className="mt-1 block text-xs text-stone-600">{t.losses.existing}</span>}
-      </label>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          {numberField("colonies_start", t.losses.coloniesStart[period], t.losses.coloniesStartHelp[period])}
-          {!existing && prefill != null && <span className="block text-xs text-honey-700">{t.losses.prefilled}</span>}
+      <Step n={1} title={t.losses.steps.apiary}>
+        <div className="space-y-3">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">{t.losses.apiary}</span>
+            <SelectField value={apiaryId} onChange={(e) => { setApiaryId(e.target.value); setState("idle"); }}>
+              {apiaries.map((a, i) => (
+                <option key={a.id} value={a.id}>{a.name || t.report.apiaryFallback(i + 1)}</option>
+              ))}
+            </SelectField>
+            <span className="mt-1 block text-sm text-stone-600">{label}</span>
+            {existing && <span className="mt-1 block text-xs text-stone-600">{t.losses.existing}</span>}
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              {numberField("colonies_start", t.losses.coloniesStart[period], t.losses.coloniesStartHelp[period])}
+              {!existing && prefill != null && <span className="block text-xs text-honey-700">{t.losses.prefilled}</span>}
+            </div>
+            {period === "winter" && numberField("colonies_wintered_as_nucs", t.losses.nucs)}
+          </div>
         </div>
-        {period === "winter" && numberField("colonies_wintered_as_nucs", t.losses.nucs)}
-      </div>
+      </Step>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {numberField("lost_dead_or_empty", t.losses.lostDead)}
-        {numberField("lost_queen_problems", t.losses.lostQueen)}
-        {numberField("lost_natural_disaster", t.losses.lostDisaster, t.losses.lostDisasterHelp)}
-        {numberField("merged", t.losses.merged, t.losses.mergedHelp)}
-      </div>
-      {pct != null && <p className="text-sm font-medium">{t.losses.lossPct(pct.toLocaleString(t.meta.locale, { maximumFractionDigits: 1 }))}</p>}
-
-      <fieldset>
-        <legend className="text-sm font-medium">{t.losses.signsTitle}</legend>
-        <p className="mb-1 text-xs text-stone-600">{t.losses.checkAll}</p>
-        <div className="space-y-1.5">
-          {(Object.keys(t.lossSigns) as LossSign[]).map((sign) => (
-            <label key={sign} className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={form.signs.includes(sign)}
-                onChange={() => set({ signs: toggle(form.signs, sign) })}
-              />
-              <span>
-                {t.lossSigns[sign].label}
-                <span className="block text-xs text-stone-600">{t.lossSigns[sign].help}</span>
-              </span>
-            </label>
-          ))}
+      <Step n={2} title={t.losses.steps.loss}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {numberField("lost_dead_or_empty", t.losses.lostDead)}
+          {numberField("lost_queen_problems", t.losses.lostQueen)}
+          {numberField("lost_natural_disaster", t.losses.lostDisaster, t.losses.lostDisasterHelp)}
+          {numberField("merged", t.losses.merged, t.losses.mergedHelp)}
         </div>
-      </fieldset>
-
-      <fieldset>
-        <legend className="text-sm font-medium">{t.losses.causesTitle}</legend>
-        <p className="mb-1 text-xs text-stone-600">{t.losses.checkAll}</p>
-        <div className="grid gap-1.5 sm:grid-cols-2">
-          {(Object.keys(t.lossCauses) as LossCause[]).map((cause) => (
-            <label key={cause} className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={form.suspected_causes.includes(cause)}
-                onChange={() => set({ suspected_causes: toggle(form.suspected_causes, cause) })}
-              />
-              <span>
-                {t.lossCauses[cause].label}
-                <span className="block text-xs text-stone-600">{t.lossCauses[cause].help}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">{t.losses.note}</span>
-        <input className={input} maxLength={1000} value={form.note} onChange={(e) => set({ note: e.target.value })} />
-      </label>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={state === "saving" || !apiaryId}
-          className="rounded bg-honey-600 px-4 py-2.5 font-medium text-white disabled:opacity-50"
+        <p
+          className="mt-4 rounded-lg border border-honey-100 bg-honey-50 px-4 py-3 text-base font-semibold text-stone-900"
+          aria-live="polite"
         >
+          {pct != null
+            ? t.losses.result(pct.toLocaleString(t.meta.locale, { maximumFractionDigits: 1 }), totalLost(counts), counts.colonies_start)
+            : <span className="text-sm font-normal text-stone-600">{t.losses.resultEmpty}</span>}
+        </p>
+      </Step>
+
+      <Step n={3} title={t.losses.steps.signs}>
+        <p className="mb-2 text-xs text-stone-600">{t.losses.checkAll}</p>
+        <div className="space-y-1">
+          {(Object.keys(t.lossSigns) as LossSign[]).map((sign) =>
+            checkbox(
+              form.signs.includes(sign),
+              () => set({ signs: toggle(form.signs, sign) }),
+              t.lossSigns[sign].label,
+              t.lossSigns[sign].help,
+              sign,
+            ),
+          )}
+        </div>
+      </Step>
+
+      <Step n={4} title={t.losses.steps.causes}>
+        <p className="mb-2 text-xs text-stone-600">{t.losses.checkAll}</p>
+        <div className="grid gap-1 sm:grid-cols-2">
+          {(Object.keys(t.lossCauses) as LossCause[]).map((cause) =>
+            checkbox(
+              form.suspected_causes.includes(cause),
+              () => set({ suspected_causes: toggle(form.suspected_causes, cause) }),
+              t.lossCauses[cause].label,
+              t.lossCauses[cause].help,
+              cause,
+            ),
+          )}
+        </div>
+      </Step>
+
+      <Step n={5} title={t.losses.steps.save}>
+        <div className="space-y-3">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">{t.losses.note}</span>
+            <input className={FIELD} maxLength={1000} value={form.note} onChange={(e) => set({ note: e.target.value })} />
+          </label>
+          {state === "saved" && (
+            <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800" role="status">{t.losses.saved}</p>
+          )}
+          {state === "deleted" && (
+            <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-800" role="status">{t.losses.deleted}</p>
+          )}
+          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</p>}
+          {existing && (
+            <button type="button" className="text-sm text-red-700 underline" onClick={remove}>
+              {t.losses.deleteReport}
+            </button>
+          )}
+        </div>
+      </Step>
+
+      <StickyActions>
+        <button type="submit" disabled={state === "saving" || !apiaryId} className={PRIMARY}>
           {state === "saving" ? t.common.saving : t.losses.submit}
         </button>
-        {existing && (
-          <button type="button" className="text-sm text-red-700 underline" onClick={remove}>
-            {t.losses.deleteReport}
-          </button>
-        )}
-      </div>
+      </StickyActions>
     </form>
   );
 }

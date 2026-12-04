@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { COUNT_METHOD_INPUT, todayIso } from "../lib/labels";
+import { COUNT_METHOD_INPUT, formatDate, todayIso } from "../lib/labels";
 import { t } from "../i18n";
+import { FIELD, PRIMARY, SelectField, Step, StickyActions } from "../components/FormStep";
 import type { Apiary, CountMethod, TreatmentMethod } from "../lib/types";
 
 type ApiaryOption = Pick<Apiary, "id" | "name">;
@@ -108,126 +109,144 @@ export default function ReportPage() {
     );
   }
 
-  const input = "w-full rounded border border-stone-300 px-3 py-2";
+  const label = "mb-1 block text-sm font-medium";
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-md space-y-3 p-4">
+    <form onSubmit={submit} className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
       <h1 className="text-xl font-bold">{t.report.title}</h1>
 
-      {state === "saved" && (
-        <p className="rounded bg-green-50 px-3 py-2 text-sm text-green-800" role="status">
-          {t.report.saved}{" "}
-          <Link to="/min-side" className="font-medium underline">{t.report.seeMySide}</Link>
-        </p>
-      )}
-      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t.report.apiary}</span>
-          <select className={input} value={apiaryId} onChange={(e) => setApiaryId(e.target.value)} required>
-            {apiaries.map((a, i) => (
-              <option key={a.id} value={a.id}>
-                {a.name || t.report.apiaryFallback(i + 1)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t.report.date}</span>
-          <input type="date" className={input} value={countedOn} max={today} required onChange={(e) => setCountedOn(e.target.value)} />
-        </label>
-      </div>
-
-      <fieldset>
-        <legend className="mb-1 text-sm font-medium">{t.report.method}</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(Object.keys(COUNT_METHOD_INPUT) as CountMethod[]).map((m) => (
-            <label
-              key={m}
-              className={`cursor-pointer rounded border px-2 py-2 text-center text-sm ${
-                method === m ? "border-honey-600 bg-honey-50 font-medium text-honey-700" : "border-stone-300 bg-white"
-              }`}
-            >
-              <input type="radio" name="method" value={m} className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
-              {t.methods[m].label}
-            </label>
-          ))}
-        </div>
-        <p className="mt-1 text-xs text-stone-600">{info.help}</p>
-      </fieldset>
-
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t.report.value(info.unit)}</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={info.max}
-            step={info.step}
-            className={input}
-            value={value}
-            required
-            onChange={(e) => setValue(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t.report.coloniesCounted}</span>
-          <input type="number" inputMode="numeric" min={1} className={input} value={colonies} onChange={(e) => setColonies(e.target.value)} />
-        </label>
-      </div>
-      {Number(colonies) > 1 && <p className="-mt-2 text-xs text-stone-600">{t.report.averageHint}</p>}
-
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-0.5" checked={collapsed} onChange={(e) => setCollapsed(e.target.checked)} />
-        {t.report.collapsed}
-      </label>
-
-      <details open={withTreatment} onToggle={(e) => setWithTreatment((e.target as HTMLDetailsElement).open)}>
-        <summary className="cursor-pointer text-sm font-medium text-honey-700">{t.report.treatmentToggle}</summary>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          <label className="col-span-3 block">
-            <span className="mb-1 block text-xs font-medium">{t.report.treatment}</span>
-            <select className={input} value={tMethod} onChange={(e) => setTMethod(e.target.value as TreatmentMethod)}>
-              {(Object.keys(t.treatments) as TreatmentMethod[]).map((m) => (
-                <option key={m} value={m}>{t.treatments[m]}</option>
+      <Step n={1} title={t.report.steps.where}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className={label}>{t.report.apiary}</span>
+            <SelectField value={apiaryId} onChange={(e) => setApiaryId(e.target.value)} required>
+              {apiaries.map((a, i) => (
+                <option key={a.id} value={a.id}>
+                  {a.name || t.report.apiaryFallback(i + 1)}
+                </option>
               ))}
-            </select>
+            </SelectField>
           </label>
-          <label className="col-span-3 block">
-            <span className="mb-1 block text-xs font-medium">{t.report.product}</span>
+          <label className="block">
+            <span className={label}>{t.report.date}</span>
+            <input type="date" className={FIELD} value={countedOn} max={today} required onChange={(e) => setCountedOn(e.target.value)} />
+          </label>
+        </div>
+      </Step>
+
+      <Step n={2} title={t.report.steps.method}>
+        <fieldset>
+          <legend className="sr-only">{t.report.method}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(Object.keys(COUNT_METHOD_INPUT) as CountMethod[]).map((m) => (
+              <label
+                key={m}
+                className={`cursor-pointer rounded-lg border px-2 py-2.5 text-center text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-honey-600/40 ${
+                  method === m ? "border-honey-600 bg-honey-50 font-medium text-honey-700" : "border-stone-300 bg-white"
+                }`}
+              >
+                <input type="radio" name="method" value={m} className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
+                {t.methods[m].label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-stone-600">{info.help}</p>
+        </fieldset>
+      </Step>
+
+      <Step n={3} title={t.report.steps.result}>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className={label}>{t.report.value(info.unit)}</span>
             <input
-              className={input}
-              maxLength={100}
-              value={tProduct}
-              placeholder={t.report.productPlaceholder}
-              onChange={(e) => setTProduct(e.target.value)}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={info.max}
+              step={info.step}
+              className={FIELD}
+              value={value}
+              required
+              onChange={(e) => setValue(e.target.value)}
             />
           </label>
-          <label className="col-span-3 block sm:col-span-1">
-            <span className="mb-1 block text-xs font-medium">{t.report.started}</span>
-            <input type="date" className={input} value={tStart} max={today} required={withTreatment} onChange={(e) => setTStart(e.target.value)} />
-          </label>
-          <label className="col-span-3 block sm:col-span-2">
-            <span className="mb-1 block text-xs font-medium">{t.report.ended}</span>
-            <input type="date" className={input} value={tEnd} min={tStart || undefined} max={today} onChange={(e) => setTEnd(e.target.value)} />
+          <label className="block">
+            <span className={label}>{t.report.coloniesCounted}</span>
+            <input type="number" inputMode="numeric" min={1} className={FIELD} value={colonies} onChange={(e) => setColonies(e.target.value)} />
           </label>
         </div>
-      </details>
+        {Number(colonies) > 1 && <p className="mt-1 text-xs text-stone-600">{t.report.averageHint}</p>}
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5" checked={collapsed} onChange={(e) => setCollapsed(e.target.checked)} />
+          {t.report.collapsed}
+        </label>
+        <label className="mt-3 block">
+          <span className={label}>{t.report.note}</span>
+          <input className={FIELD} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      </Step>
 
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">{t.report.note}</span>
-        <input className={input} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
+      <Step n={4} title={t.report.steps.treatment} muted={!withTreatment}>
+        <details open={withTreatment} onToggle={(e) => setWithTreatment((e.target as HTMLDetailsElement).open)}>
+          <summary className="cursor-pointer text-sm font-medium text-honey-700">{t.report.treatmentToggle}</summary>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="col-span-2 block">
+              <span className={label}>{t.report.treatment}</span>
+              <SelectField value={tMethod} onChange={(e) => setTMethod(e.target.value as TreatmentMethod)}>
+                {(Object.keys(t.treatments) as TreatmentMethod[]).map((m) => (
+                  <option key={m} value={m}>{t.treatments[m]}</option>
+                ))}
+              </SelectField>
+            </label>
+            <label className="col-span-2 block">
+              <span className={label}>{t.report.product}</span>
+              <input
+                className={FIELD}
+                maxLength={100}
+                value={tProduct}
+                placeholder={t.report.productPlaceholder}
+                onChange={(e) => setTProduct(e.target.value)}
+              />
+            </label>
+            <label className="col-span-2 block sm:col-span-1">
+              <span className={label}>{t.report.started}</span>
+              <input type="date" className={FIELD} value={tStart} max={today} required={withTreatment} onChange={(e) => setTStart(e.target.value)} />
+            </label>
+            <label className="col-span-2 block sm:col-span-1">
+              <span className={label}>{t.report.ended}</span>
+              <input type="date" className={FIELD} value={tEnd} min={tStart || undefined} max={today} onChange={(e) => setTEnd(e.target.value)} />
+            </label>
+          </div>
+        </details>
+      </Step>
 
-      <button
-        type="submit"
-        disabled={state === "saving" || !apiaryId}
-        className="w-full rounded bg-honey-600 px-4 py-2.5 font-medium text-white disabled:opacity-50"
-      >
-        {state === "saving" ? t.common.saving : t.report.submit}
-      </button>
+      <Step n={5} title={t.report.steps.save}>
+        <div className="space-y-3">
+          <p className="text-sm text-stone-700">
+            {[
+              apiaries.find((a) => a.id === apiaryId)?.name || t.report.apiaryFallback(apiaries.findIndex((a) => a.id === apiaryId) + 1),
+              formatDate(countedOn),
+              t.methods[method].label,
+              value ? `${value} ${info.unit}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {state === "saved" && (
+            <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800" role="status">
+              {t.report.saved}{" "}
+              <Link to="/min-side" className="font-medium underline">{t.report.seeMySide}</Link>
+            </p>
+          )}
+          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</p>}
+        </div>
+      </Step>
+
+      <StickyActions>
+        <button type="submit" disabled={state === "saving" || !apiaryId} className={PRIMARY}>
+          {state === "saving" ? t.common.saving : t.report.submit}
+        </button>
+      </StickyActions>
     </form>
   );
 }
