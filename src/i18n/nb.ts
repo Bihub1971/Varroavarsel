@@ -692,10 +692,15 @@ export const nb = {
     intro:
       "Varroavarsel er en gratis og reklamefri tjeneste der birøktere frivillig melder inn varroatellinger. Målet er " +
       "å gi alle et bilde av middtrykket i nærområdet og gjøre det lettere å oppdage reinvasjon.",
+    colorsTitle: "Hva fargene betyr – og ikke betyr",
     colorsNote:
       "Varroavarsel viser bare tellinger som birøktere selv har meldt inn. Fargene er ingen anbefaling om " +
       "behandling. Grensene er hentet fra faglige råd for bifolk som behandles mot varroa, og brukes her bare for " +
-      "å vise om middtrykket i et område er lavt, moderat eller høyt.",
+      "å vise om middtrykket i et område er lavt, moderat eller høyt. Behandlingsfrie bifolk kan ha andre forløp.",
+    tocTitle: "Innhold",
+    timelineLossTitle: "Tidslinje og tapskart",
+    treatmentFreeTitle: "Behandlingsfri drift",
+    contactTitle: "Kontakt",
     howTitle: "Hvordan kartet fungerer",
     how:
       "Landet er delt inn i sekskantede ruter på ca. 6 km på tvers (ca. 36 km²). For hver rute regner vi ut " +
@@ -776,7 +781,7 @@ export const nb = {
       "IP-adressen din, slik alle kartfliser krever.",
     rightsTitle: "Dine rettigheter",
     rights:
-      "Du kan når som helst slette kontoen din og alle data selv, nederst på denne siden. Du kan også be om innsyn " +
+      "Du kan når som helst slette kontoen din og alle data selv, rett nedenfor. Du kan også be om innsyn " +
       "eller retting ved å kontakte oss.",
     controllerTitle: "Behandlingsansvarlig og kontakt",
     reportTitle: "Meld fra om feil eller personvern",

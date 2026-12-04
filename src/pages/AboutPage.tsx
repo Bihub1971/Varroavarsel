@@ -80,31 +80,42 @@ export default function AboutPage() {
   const rows = summarizeThresholds(thresholds);
   const statuses: CellStatus[] = ["green", "orange", "red", "insufficient"];
 
+  const H2 = "mb-2 scroll-mt-4 text-xl font-semibold";
+  const H3 = "mt-4 font-semibold";
+  const toc: [string, string][] = [
+    ["kart", t.about.howTitle],
+    ["farger", t.about.colorsTitle],
+    ["reinvasjon", t.about.reinvasionTitle],
+    ["tidslinje", t.about.timelineLossTitle],
+    ["behandlingsfri", t.about.treatmentFreeTitle],
+    ["personvern", t.about.privacyTitle],
+    ["kontakt", t.about.contactTitle],
+    ["bidra", t.about.supportTitle],
+  ];
+  const mail = <a className="text-honey-700 underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+
   return (
     <article className="mx-auto max-w-2xl space-y-8 p-4 leading-relaxed sm:p-6">
-      <section>
+      <section id="om">
         <h1 className="mb-2 text-2xl font-bold">{t.about.title}</h1>
         <p>{t.about.intro}</p>
+      <nav aria-labelledby="innhold" className="mt-4 rounded-lg border border-stone-200 bg-white px-4 py-3">
+        <h2 id="innhold" className="mb-1 text-sm font-semibold uppercase tracking-wide text-stone-500">{t.about.tocTitle}</h2>
+        <ol className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          {toc.map(([id, title]) => (
+            <li key={id}>
+              <a href={`#${id}`} className="block py-1 text-honey-700 underline">{title}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+        <h3 className={H3}>{t.about.remindersTitle}</h3>
+        <p>{t.about.reminders}</p>
       </section>
 
-      <section>
-        <h2 className="mb-2 text-xl font-semibold">{t.about.howTitle}</h2>
+      <section id="kart">
+        <h2 className={H2}>{t.about.howTitle}</h2>
         <p className="mb-3">{t.about.how}</p>
-        <div className="mb-3 space-y-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
-          <p>{t.about.colorsNote}</p>
-          <p>{t.treatmentFree.basis}</p>
-          <p>
-            <span className="font-medium">{t.treatmentFree.definitionTitle}</span> {t.treatmentFree.definition}
-          </p>
-          <p className="text-sm">{t.treatmentFree.articlesTitle}</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {t.treatmentFree.articles.map((a) => (
-              <li key={a.url}>
-                <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-honey-700 underline">{a.title}</a>
-              </li>
-            ))}
-          </ul>
-        </div>
         <ul className="mb-4 space-y-2">
           {statuses.map((s) => (
             <li key={s} className="flex items-start gap-2">
@@ -144,54 +155,83 @@ export default function AboutPage() {
             <p className="mt-1 text-xs text-stone-600">{t.about.tableNote}</p>
           </div>
         )}
-        <h3 className="mt-4 font-semibold">{t.about.reinvasionTitle}</h3>
+      </section>
+
+      <section id="farger">
+        <h2 className={H2}>{t.about.colorsTitle}</h2>
+        <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+          <p>{t.about.colorsNote}</p>
+        </div>
+      </section>
+
+      <section id="reinvasjon">
+        <h2 className={H2}>{t.about.reinvasionTitle}</h2>
         <p>{t.about.reinvasion}</p>
-        <h3 className="mt-4 font-semibold">{t.about.lossTitle}</h3>
-        <p>{t.about.loss}</p>
-        <h3 className="mt-4 font-semibold">{t.about.timelineTitle}</h3>
+      </section>
+
+      <section id="tidslinje">
+        <h2 className={H2}>{t.about.timelineLossTitle}</h2>
+        <h3 className={H3}>{t.about.timelineTitle}</h3>
         <p>{t.about.timeline}</p>
-        <h3 className="mt-4 font-semibold">{t.about.remindersTitle}</h3>
-        <p>{t.about.reminders}</p>
+        <h3 className={H3}>{t.about.lossTitle}</h3>
+        <p>{t.about.loss}</p>
+      </section>
+
+      <section id="behandlingsfri">
+        <h2 className={H2}>{t.about.treatmentFreeTitle}</h2>
+        <h3 className={H3}>{t.treatmentFree.definitionTitle}</h3>
+        <p>{t.treatmentFree.definition}</p>
+        <p className="mt-3">{t.treatmentFree.articlesTitle}</p>
+        <ul className="list-disc space-y-1 pl-5">
+          {t.treatmentFree.articles.map((a) => (
+            <li key={a.url}>
+              <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-honey-700 underline">{a.title}</a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section id="personvern">
-        <h2 className="mb-2 text-xl font-semibold">{t.about.privacyTitle}</h2>
+        <h2 className={H2}>{t.about.privacyTitle}</h2>
         <p className="mb-2 text-sm text-stone-600">{t.about.version(PRIVACY_POLICY_VERSION)}</p>
-        <h3 className="mt-3 font-semibold">{t.about.storedTitle}</h3>
+        <h3 className={H3}>{t.about.storedTitle}</h3>
         <ul className="list-disc space-y-1 pl-5">
           {t.about.stored.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <h3 className="mt-3 font-semibold">{t.about.visibleTitle}</h3>
+        <h3 className={H3}>{t.about.visibleTitle}</h3>
         <ul className="list-disc space-y-1 pl-5">
           {t.about.visible.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <h3 className="mt-3 font-semibold">{t.about.whereTitle}</h3>
+        <h3 className={H3}>{t.about.whereTitle}</h3>
         <p>{t.about.where}</p>
-        <h3 className="mt-3 font-semibold">{t.about.rightsTitle}</h3>
+        <h3 className={H3}>{t.about.rightsTitle}</h3>
         <p>{t.about.rights}</p>
-        <h3 className="mt-3 font-semibold">{t.about.controllerTitle}</h3>
+        <h3 id="slett-konto" className={`${H3} scroll-mt-4`}>{t.about.deleteTitle}</h3>
+        <div className="mt-2">
+          <DeleteAccount />
+        </div>
+      </section>
+
+      <section id="kontakt">
+        <h2 className={H2}>{t.about.contactTitle}</h2>
+        <h3 className={H3}>{t.about.controllerTitle}</h3>
         <p>
-          {CONTROLLER} · <a className="text-honey-700 underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          {CONTROLLER} · {mail}
         </p>
-        <h3 id="meld-fra" className="mt-3 font-semibold">{t.about.reportTitle}</h3>
+        <h3 id="meld-fra" className={`${H3} scroll-mt-4`}>{t.about.reportTitle}</h3>
         <p>
           {t.about.reportText}
-          <a className="text-honey-700 underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          {mail}
           {t.about.reportSuffix}
         </p>
       </section>
 
-      <section id="slett-konto">
-        <h2 className="mb-2 text-xl font-semibold">{t.about.deleteTitle}</h2>
-        <DeleteAccount />
-      </section>
-
       <section id="bidra">
-        <h2 className="mb-2 text-xl font-semibold">{t.about.supportTitle}</h2>
+        <h2 className={H2}>{t.about.supportTitle}</h2>
         <div className="space-y-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
           {t.about.support.map((p) => (
             <p key={p}>{p}</p>
