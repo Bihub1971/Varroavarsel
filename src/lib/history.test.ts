@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cellToParent, gridDisk, latLngToCell } from "h3-js";
 import {
   cellHistory,
   completedMonths,
@@ -47,12 +48,32 @@ describe("season months and positions", () => {
 });
 
 describe("cell history", () => {
+  // A 6 km cell, a neighbour and the larger cells it can be pooled into.
+  const a = latLngToCell(69.9, 25.0, 6);
+  const b = gridDisk(a, 1).find((c) => c !== a)!;
+  const a5 = cellToParent(a, 5);
+  const a4 = cellToParent(a, 4);
+
   it("marks months without enough reporters as insufficient", () => {
-    const rows = [row("2026-07-01", "a", "green"), row("2026-09-01", "a", "red", true), row("2026-08-01", "b", "red")];
-    expect(cellHistory(rows, "a", ["2026-07-01", "2026-08-01", "2026-09-01"])).toEqual([
+    const rows = [row("2026-07-01", a, "green"), row("2026-09-01", a, "red", true), row("2026-08-01", b, "red")];
+    expect(cellHistory(rows, a, ["2026-07-01", "2026-08-01", "2026-09-01"])).toEqual([
       { month: "2026-07-01", status: "green", reinvasion: false },
       { month: "2026-08-01", status: "insufficient", reinvasion: false },
       { month: "2026-09-01", status: "red", reinvasion: true },
+    ]);
+  });
+
+  it("follows the place into larger pooled cells, smallest first", () => {
+    const rows = [
+      row("2026-06-01", a5, "orange"), // only the ~16 km cell
+      row("2026-07-01", a4, "red"), // only the ~45 km cell
+      row("2026-08-01", a, "green"), // own cell shown ...
+      row("2026-08-01", a4, "red"), // ... the larger one does not count for it
+    ];
+    expect(cellHistory(rows, a, ["2026-06-01", "2026-07-01", "2026-08-01"]).map((m) => m.status)).toEqual([
+      "orange",
+      "red",
+      "green",
     ]);
   });
 });

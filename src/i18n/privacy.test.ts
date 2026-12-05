@@ -39,8 +39,9 @@ describe("privacy: no reporter counts under 3 in any text", () => {
       expect(offending(ok), ok).toBeUndefined();
   });
 
-  it("the reporter labels are only 3+, 5+ and 10+", () => {
-    expect(Object.keys(nb.reporters).sort()).toEqual(["10+", "3+", "5+"]);
+  it("the reporter labels are only 3+, 5+, 10+ and a 'few' label without any number", () => {
+    expect(Object.keys(nb.reporters).sort()).toEqual(["10+", "3+", "5+", "few"]);
+    expect(nb.reporters.few).not.toMatch(/\d/);
   });
 
   it("no plain text mentions a count under 3", () => {

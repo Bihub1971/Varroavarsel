@@ -1,4 +1,4 @@
-import { cellToBoundary, cellToLatLng, latLngToCell, polygonToCells } from "h3-js";
+import { cellToBoundary, cellToLatLng, cellToParent, getResolution, latLngToCell, polygonToCells } from "h3-js";
 import { countryFor } from "../../supabase/functions/_shared/country.ts";
 
 // H3 resolution 6: ~36 km² per cell, ~6–7 km across.
@@ -7,6 +7,28 @@ export const H3_RESOLUTION = 6;
 export function cellFor(lat: number, lng: number): string {
   return latLngToCell(lat, lng, H3_RESOLUTION);
 }
+
+/**
+ * Where there are too few reporters, the public result pools a 6 km cell into its parent at resolution 5
+ * (~16 km) and then 4 (~45 km). The cells a 6 km cell can be shown in, smallest first.
+ */
+export const SHOWN_RESOLUTIONS = [6, 5, 4] as const;
+
+export function coveringCells(cell6: string): string[] {
+  return SHOWN_RESOLUTIONS.map((r) => (r === H3_RESOLUTION ? cell6 : cellToParent(cell6, r)));
+}
+
+/** The shown cell that covers a 6 km cell (the smallest one), if any. */
+export function shownCellFor<T>(cell6: string, byId: Map<string, T>): { id: string; item: T } | undefined {
+  for (const id of coveringCells(cell6)) {
+    const item = byId.get(id);
+    if (item) return { id, item };
+  }
+  return undefined;
+}
+
+/** A pooled cell, larger than 6 km. */
+export const isLargerArea = (cell: string) => getResolution(cell) < H3_RESOLUTION;
 
 /** Centre of an H3 cell as [lng, lat]. */
 export function cellCenter(cell: string): [number, number] {

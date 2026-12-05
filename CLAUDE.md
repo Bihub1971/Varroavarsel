@@ -23,8 +23,12 @@ kode, men ikke bygget. Se «Språk og land».
 
 1. Nøyaktig posisjon (`lat`, `lng`) lagres kun i `apiaries` og er aldri lesbar for andre enn eieren (RLS).
 2. Offentlige data hentes KUN fra viewet/funksjonen `public_cell_status`, som bare returnerer celle-id og aggregater.
-3. En celle vises bare hvis minst 3 ulike brukere har tellinger i tidsvinduet (`MIN_REPORTERS = 3`).
-   Ellers returneres status `insufficient`.
+3. En rute vises bare hvis minst 3 ulike innmeldere har tellinger i tidsvinduet (`MIN_REPORTERS = 3`).
+   Ruter med for få slås sammen til foreldreruta på oppløsning 5, deretter 4 (`private.assign_cells`); hver
+   bigård/telling brukes i høyst én vist rute. Unntak (besluttet 2026-12-05): en sammenslått rute på største nivå
+   (oppløsning 4) kan vises med færre enn 3 hvis ALLE innmelderne i ruta aktivt har samtykket
+   (`apiaries.show_sparse`, tidspunkt i `show_sparse_consented_at`). Samtykke gjelder aldri oppløsning 5 eller 6 og
+   aldri tapskartet. Av som standard, kan trekkes tilbake når som helst, forklart i personvernerklæringen.
 4. Ingen navn, e-post eller bigårds-id i noe offentlig endepunkt eller eksport.
 5. Brukeren kan slette konto og alle data selv (kaskadesletting).
 6. Posisjoner sendes aldri til eksterne tjenester (f.eks. geokoding). Land avgjøres med polygoner som ligger i koden.
@@ -207,6 +211,13 @@ der den siste er minst dobbelt så høy som den første og over grønn grense. C
 tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker). Oktober har egne grenser for
 `natural_drop` (som august–september). `treatment_drop` vises bare på Min side med Norbis-tolkning
 (< 250 lavt, 250–1000 moderat, > 1000 endre strategi) og brukes aldri i trafikklyset.
+
+### Tilpassede rutestørrelser
+- `private.h3_parent(cell, res)` regner foreldreruta fra H3-bitene (Supabase har ikke H3), testet mot `h3-js`.
+- `private.assign_cells` fordeler bigårder nedenfra og opp (6 → 5 → 4). Brukes av `cell_status` (Nå og tidslinjen)
+  og `cell_losses`. `reporters` er `3+`/`5+`/`10+`, eller `few` for en samtykkerute på oppløsning 4.
+- Kartet tegner store ruter under små, og popupen sier «Større område – for få innmeldinger til å vise lokalt».
+  Min side og månedsstripen slår opp stedet via `shownCellFor` (6 km, ellers foreldreruta).
 
 ### Utvikling over tid
 - `public_cell_status_history(season_year)` (tynn innpakning av `private.current_cell_status_history`) gir

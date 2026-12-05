@@ -4,7 +4,8 @@ import { applyLocalizedLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "..
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import { supabase } from "../lib/supabase";
-import { cellCenter, cellRing, cellsInBounds, cellOnLand } from "../lib/h3";
+import { cellCenter, cellFor, cellRing, cellsInBounds, cellOnLand, coveringCells, isLargerArea } from "../lib/h3";
+import { cellToCenterChild, getResolution } from "h3-js";
 import { formatDate, formatMonth, formatMonthShort, formatNumber, STATUS_COLORS, todayIso } from "../lib/labels";
 import {
   cellHistory,
@@ -34,10 +35,14 @@ type AnyCell = PublicCell | PublicLossCell;
 
 type FC = FeatureCollection<Polygon, Record<string, unknown>>;
 
+// Larger pooled cells first, so 6 km cells inside them are drawn on top (and hit first on click).
+const bySizeDesc = (cells: AnyCell[]) =>
+  [...cells].sort((a, b) => getResolution(a.h3_cell) - getResolution(b.h3_cell));
+
 function statusFeatures(cells: AnyCell[]): FC {
   return {
     type: "FeatureCollection",
-    features: cells.map((c) => ({
+    features: bySizeDesc(cells).map((c) => ({
       type: "Feature",
       properties: { h3_cell: c.h3_cell, status: c.status },
       geometry: { type: "Polygon", coordinates: [cellRing(c.h3_cell)] },
@@ -111,7 +116,8 @@ function gridFeatures(map: MlMap, known: Set<string>): FC {
   return {
     type: "FeatureCollection",
     features: cells
-      .filter((c) => !known.has(c) && cellOnLand(c))
+      // Not where the cell is shown itself or as part of a larger pooled cell.
+      .filter((c) => !coveringCells(c).some((id) => known.has(id)) && cellOnLand(c))
       .map((c) => ({
         type: "Feature",
         properties: { h3_cell: c },
@@ -161,6 +167,7 @@ function popupHtml(mode: MapMode, cell: AnyCell | undefined, timeline: Timeline,
     if (!cell) return html + para(t.lossMap.insufficient, "font-size:13px;color:#57534e") + "</div>";
     const c = cell as PublicLossCell;
     html += para(t.lossMap.lossPct(formatNumber(Number(c.loss_pct))), "font-size:13px;font-weight:600");
+    if (isLargerArea(c.h3_cell)) html += para(t.map.largerArea, "font-size:12px;color:#57534e");
     html += para(t.lossMap.varroaShare(c.varroa_share_pct));
     html += para(t.reporters[c.reporters] ?? c.reporters);
     return html + "</div>";
@@ -171,6 +178,7 @@ function popupHtml(mode: MapMode, cell: AnyCell | undefined, timeline: Timeline,
   html += para(description, "font-size:13px;color:#57534e");
   if (cell) {
     const c = cell as PublicCell;
+    if (isLargerArea(c.h3_cell)) html += para(t.map.largerArea, "font-size:12px;color:#57534e");
     html += para(t.reporters[c.reporters] ?? c.reporters);
     if (c.reinvasion_flag) html += para(`⚠ ${t.map.reinvasion}`, "font-size:13px;color:#b45309");
     html += para(t.map.lastCount(formatDate(c.updated_at)), "font-size:12px;color:#78716c");
@@ -315,10 +323,15 @@ export default function MapPage() {
     map.on("click", (e: MapMouseEvent) => {
       const hit = map.queryRenderedFeatures(e.point, { layers: ["cells-dot", "cells-fill", "grid-fill"] })[0];
       if (!hit) return;
-      const cell = byId.current.get(hit.properties?.h3_cell as string);
+      // A dot (zoomed out) stands for its whole cell; otherwise the place clicked decides, so the month strip
+      // follows it through months where it is shown in cells of different sizes.
+      const hitId = hit.properties?.h3_cell as string;
+      const place = hit.layer.id === "cells-dot" ? cellToCenterChild(hitId, 6) : cellFor(e.lngLat.lat, e.lngLat.lng);
+      // The cell is the one drawn where the user clicked (H3 parents do not follow child edges exactly).
+      const cell = byId.current.get(hitId);
       new maplibregl.Popup({ closeButton: true, maxWidth: "260px" })
         .setLngLat(e.lngLat)
-        .setHTML(popupHtml(modeRef.current, cell, timelineRef.current, hit.properties?.h3_cell as string | undefined))
+        .setHTML(popupHtml(modeRef.current, cell, timelineRef.current, place))
         .addTo(map);
     });
     for (const layer of ["cells-dot", "cells-fill", "grid-fill"]) {

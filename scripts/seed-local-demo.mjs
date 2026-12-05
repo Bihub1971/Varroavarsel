@@ -2,7 +2,8 @@
 // Demo data for the LOCAL Supabase stack only: 5 test beekeepers around Mandal and Kristiansand
 // with mite counts in September 2026, and the database clock set to 2026-09-25 so the map shows
 // traffic lights and a reinvasion flag. Monthly natural-drop counts June–October in Agder and Vestfold
-// feed the timeline and the Utvikling page (only counts up to the demo date are inserted).
+// feed the timeline and the Utvikling page (only counts up to the demo date are inserted). Sparse areas in
+// Finnmark and Innlandet show the adaptive cell sizes (~16 and ~45 km) and the opt-in for sparse areas.
 //
 //   node scripts/seed-local-demo.mjs            seed (replaces earlier demo data)
 //   node scripts/seed-local-demo.mjs --date 2026-12-04   whole season complete (timeline May–October)
@@ -14,7 +15,7 @@ import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { createClient } from "@supabase/supabase-js";
-import { cellToLatLng, latLngToCell } from "h3-js";
+import { cellToChildren, cellToLatLng, cellToParent, getResolution, latLngToCell } from "h3-js";
 
 const dateArg = process.argv.indexOf("--date");
 const DEMO_DATE = dateArg > 0 ? process.argv[dateArg + 1] : "2026-09-25";
@@ -186,6 +187,49 @@ for (const [place, set] of Object.entries(cells)) {
   if (set.size !== 1) throw new Error(`${place}: apiaries ended up in ${set.size} cells, adjust offsets`);
 }
 
+// Sparse areas (adaptive cell sizes): apiaries placed at the centre of chosen 6 km cells, so the pooling is
+// exact. Counts on the 15th of August–October and a few days before the demo date ("now").
+//   finnmark:   2 beekeepers in one 6 km cell + 1 in a neighbouring cell of the same ~16 km cell -> ~16 km
+//   tynset:     1 beekeeper in each of three ~16 km cells of one ~45 km cell                        -> ~45 km
+//   karasjok:   2 beekeepers, both opted in to show the area                                         -> ~45 km, "few"
+//   varanger:   1 beekeeper, not opted in                                                            -> grey
+const sparseNow = new Date(Date.parse(DEMO_DATE) - 3 * 86400000).toISOString().slice(0, 10);
+const r4 = (lat, lng) => latLngToCell(lat, lng, 4);
+const kids = (cell, res) => cellToChildren(cell, res);
+const fin5 = kids(r4(69.95, 23.3), 5)[0];
+const tyn5 = kids(r4(62.27, 10.78), 5);
+const kar5 = kids(r4(69.47, 25.51), 5);
+const sparse = [
+  // [area, owner, name, 6 km cell, value (mites/day), opted in]
+  ["finnmark", 1, "Alta 1", kids(fin5, 6)[0], 0.4, false],
+  ["finnmark", 2, "Alta 2", kids(fin5, 6)[0], 0.6, false],
+  ["finnmark", 3, "Alta 3", kids(fin5, 6)[1], 0.5, false],
+  ["tynset", 2, "Tynset", kids(tyn5[0], 6)[0], 1.4, false],
+  ["tynset", 4, "Tolga", kids(tyn5[1], 6)[0], 1.6, false],
+  ["tynset", 5, "Alvdal", kids(tyn5[2], 6)[0], 1.2, false],
+  ["karasjok", 1, "Karasjok 1", kids(kar5[0], 6)[0], 2.6, true],
+  ["karasjok", 4, "Karasjok 2", kids(kar5[1], 6)[0], 3.1, true],
+  ["varanger", 3, "Vadsø", latLngToCell(70.07, 29.75, 6), 0.8, false],
+];
+const sparseCells = {};
+for (const [area, owner, name, cell, value, optedIn] of sparse) {
+  const [lat, lng] = cellToLatLng(cell);
+  const { rows } = await db.query(
+    `insert into public.apiaries (owner_id, name, lat, lng, h3_cell, country, colony_count, show_sparse)
+     values ($1, $2, $3, $4, $5, 'NO', 3, $6) returning id`,
+    [U(owner), name, lat, lng, cell, optedIn],
+  );
+  for (const date of ["2026-08-15", "2026-09-15", "2026-10-15", sparseNow]) {
+    if (date > DEMO_DATE) continue;
+    await db.query("insert into public.mite_counts (apiary_id, counted_on, method, value) values ($1, $2, 'natural_drop', $3)", [
+      rows[0].id,
+      date,
+      value,
+    ]);
+  }
+  for (const c of [cell, cellToParent(cell, 5), cellToParent(cell, 4)]) sparseCells[c] = area;
+}
+
 await setDevClockAllowed(true);
 await db.query("insert into private.dev_clock (today) values ($1)", [DEMO_DATE]);
 
@@ -222,7 +266,9 @@ const { rows: hist } = await db.query(
 );
 console.log(`Timeline: ${hist.map((h) => `${h.month}: ${h.n} cells`).join(", ") || "no completed months yet"}`);
 for (const r of status) {
-  console.log(`  ${name[r.h3_cell] ?? r.h3_cell}: ${r.status}, ${r.reporters}${r.reinvasion_flag ? ", reinvasion ⚠" : ""}`);
+  const where = name[r.h3_cell] ?? sparseCells[r.h3_cell] ?? r.h3_cell;
+  const size = { 6: "6 km", 5: "~16 km", 4: "~45 km" }[getResolution(r.h3_cell)];
+  console.log(`  ${where} (${size}): ${r.status}, ${r.reporters}${r.reinvasion_flag ? ", reinvasion ⚠" : ""}`);
 }
-console.log("  vennesla: not returned (2 beekeepers) -> grey");
+console.log("  not shown (too few, no consent) -> grey, e.g. varanger");
 await db.end();

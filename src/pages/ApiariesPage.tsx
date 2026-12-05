@@ -7,7 +7,7 @@ import type { Apiary, ApiaryManagement, TreatmentMethod } from "../lib/types";
 import PickerMap from "../components/PickerMap";
 import ManagementNotice from "../components/ManagementNotice";
 import { breakingTreatment, type TreatmentRef } from "../lib/management";
-import { todayIso } from "../lib/labels";
+import { formatDate, todayIso } from "../lib/labels";
 import { t } from "../i18n";
 
 type Draft = {
@@ -15,10 +15,19 @@ type Draft = {
   name: string;
   colony_count: string;
   management: ApiaryManagement;
+  show_sparse: boolean;
+  consented_at: string | null;
   point: { lat: number; lng: number } | null;
 };
 
-const emptyDraft: Draft = { name: "", colony_count: "", management: "treated", point: null };
+const emptyDraft: Draft = {
+  name: "",
+  colony_count: "",
+  management: "treated",
+  show_sparse: false,
+  consented_at: null,
+  point: null,
+};
 const MANAGEMENTS: ApiaryManagement[] = ["treated", "treatment_free"];
 
 /** Maps an error code from Edge Function save-apiary to a message. */
@@ -45,7 +54,7 @@ export default function ApiariesPage() {
     const [{ data, error }, tr] = await Promise.all([
       supabase
         .from("apiaries")
-        .select("id, name, lat, lng, h3_cell, country, colony_count, management, created_at")
+        .select("id, name, lat, lng, h3_cell, country, colony_count, management, show_sparse, show_sparse_consented_at, created_at")
         .order("created_at"),
       supabase.from("treatments").select("apiary_id, method, started_on, ended_on"),
     ]);
@@ -82,6 +91,7 @@ export default function ApiariesPage() {
         h3_cell: cellFor(lat, lng),
         colony_count: draft.colony_count === "" ? null : Number(draft.colony_count),
         management: draft.management,
+        show_sparse: draft.show_sparse,
       },
     });
     setSaving(false);
@@ -161,6 +171,8 @@ export default function ApiariesPage() {
                       name: a.name ?? "",
                       colony_count: a.colony_count?.toString() ?? "",
                       management: a.management ?? "treated",
+                      show_sparse: a.show_sparse ?? false,
+                      consented_at: a.show_sparse_consented_at ?? null,
                       point: { lat: a.lat, lng: a.lng },
                     })
                   }
@@ -232,6 +244,21 @@ export default function ApiariesPage() {
             </p>
             <p className="mt-1 text-xs text-stone-600">{t.apiaries.managementHelp}</p>
           </fieldset>
+          <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={draft.show_sparse}
+                onChange={(e) => setDraft({ ...draft, show_sparse: e.target.checked })}
+              />
+              <span>{t.apiaries.showSparse}</span>
+            </label>
+            <p className="mt-2 text-xs text-stone-600">{t.apiaries.showSparseHelp}</p>
+            {draft.show_sparse && draft.consented_at && (
+              <p className="mt-1 text-xs text-stone-600">{t.apiaries.showSparseSince(formatDate(draft.consented_at.slice(0, 10)))}</p>
+            )}
+          </div>
           <div className="flex gap-2">
             <button
               type="submit"

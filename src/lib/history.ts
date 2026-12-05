@@ -1,5 +1,6 @@
 // Development over time: helpers for the timeline on the map, the month strip and the share charts.
 // All input comes from public_cell_status_history (public aggregates only).
+import { coveringCells, shownCellFor } from "./h3";
 import type { CellStatus, PublicCell } from "./types";
 
 export type HistoryRow = PublicCell & { month: string }; // month = first day, "YYYY-MM-01"
@@ -58,11 +59,21 @@ export function cellsForMonth(rows: HistoryRow[], month: string): PublicCell[] {
 
 export type MonthStatus = { month: string; status: CellStatus; reinvasion: boolean };
 
-/** One cell's status per month; months without enough reporters are "insufficient". */
-export function cellHistory(rows: HistoryRow[], cell: string, months: string[]): MonthStatus[] {
-  const own = new Map(rows.filter((r) => r.h3_cell === cell).map((r) => [r.month, r]));
+/**
+ * Status per month for the place of one 6 km cell; months without enough reporters are "insufficient".
+ * Each month uses the cell the place is shown in that month (6 km, or a larger pooled cell).
+ */
+export function cellHistory(rows: HistoryRow[], cell6: string, months: string[]): MonthStatus[] {
+  const ids = new Set(coveringCells(cell6));
+  const byMonth = new Map<string, Map<string, HistoryRow>>();
+  for (const r of rows) {
+    if (!ids.has(r.h3_cell)) continue;
+    const m = byMonth.get(r.month) ?? new Map<string, HistoryRow>();
+    m.set(r.h3_cell, r);
+    byMonth.set(r.month, m);
+  }
   return months.map((month) => {
-    const r = own.get(month);
+    const r = shownCellFor(cell6, byMonth.get(month) ?? new Map<string, HistoryRow>())?.item;
     return { month, status: r ? r.status : "insufficient", reinvasion: !!r?.reinvasion_flag };
   });
 }

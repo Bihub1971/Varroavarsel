@@ -3,7 +3,7 @@ export type CellStatus = "green" | "orange" | "red" | "insufficient";
 export type PublicCell = {
   h3_cell: string;
   status: Exclude<CellStatus, "insufficient">;
-  reporters: "3+" | "5+" | "10+";
+  reporters: "3+" | "5+" | "10+" | "few"; // "few": a ~45 km cell shown because everyone there opted in
   reinvasion_flag: boolean;
   updated_at: string;
 };
@@ -17,6 +17,8 @@ export type Apiary = {
   country: "NO" | "DK";
   colony_count: number | null;
   management: ApiaryManagement;
+  show_sparse?: boolean;
+  show_sparse_consented_at?: string | null;
   created_at: string;
 };
 

@@ -1,5 +1,6 @@
 // Pure helpers for "Min side" (own data only; mirrors the database rules where noted).
 import { gridDisk } from "h3-js";
+import { isLargerArea, shownCellFor } from "./h3";
 import type { CellStatus, CountMethod, PublicCell, Threshold } from "./types";
 
 export type Count = { id: string; apiary_id: string; counted_on: string; method: CountMethod; value: number };
@@ -85,17 +86,22 @@ export function monthSegments(thresholds: Threshold[], country: string, method: 
   return out;
 }
 
-/** Status of the own cell and its 6 neighbours (cells not in the public result have too few reporters). */
+/**
+ * Status of the own 6 km cell and its 6 neighbours. Each takes the colour of the cell it is shown in: itself,
+ * or a larger pooled cell where there are few reporters (`largerArea`). Not shown: too few reporters.
+ */
 export function areaStatus(ownCell: string, publicCells: PublicCell[]) {
   const byId = new Map(publicCells.map((c) => [c.h3_cell, c]));
   return gridDisk(ownCell, 1).map((cell) => {
-    const pub = byId.get(cell);
+    const hit = shownCellFor(cell, byId);
+    const pub = hit?.item;
     return {
       cell,
       own: cell === ownCell,
       status: (pub?.status ?? "insufficient") as CellStatus,
       reinvasion: pub?.reinvasion_flag ?? false,
       reporters: pub?.reporters,
+      largerArea: hit ? isLargerArea(hit.id) : false,
     };
   });
 }

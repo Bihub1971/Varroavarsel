@@ -37,6 +37,7 @@ type Payload = {
   h3_cell: string;
   colony_count?: number | null;
   management?: "treated" | "treatment_free";
+  show_sparse?: boolean; // voluntary visibility in sparse areas; the time of consent is set by the database
 };
 
 const MANAGEMENT = ["treated", "treatment_free"];
@@ -58,6 +59,7 @@ function validate(p: Partial<Payload>): string | null {
   }
   if (p.id != null && typeof p.id !== "string") return "invalid_id";
   if (p.management != null && !MANAGEMENT.includes(p.management)) return "invalid_management";
+  if (p.show_sparse != null && typeof p.show_sparse !== "boolean") return "invalid_show_sparse";
   return null;
 }
 
@@ -108,6 +110,8 @@ Deno.serve(async (req) => {
     colony_count: payload.colony_count ?? null,
     // Kept as it is when an update does not send it; new apiaries default to 'treated'.
     ...(payload.management ? { management: payload.management } : {}),
+    // Kept as it is when not sent; off by default.
+    ...(typeof payload.show_sparse === "boolean" ? { show_sparse: payload.show_sparse } : {}),
   };
 
   if (payload.id) {
@@ -116,7 +120,7 @@ Deno.serve(async (req) => {
       .update(row)
       .eq("id", payload.id)
       .eq("owner_id", userId)
-      .select("id, name, lat, lng, h3_cell, country, colony_count, management, created_at")
+      .select("id, name, lat, lng, h3_cell, country, colony_count, management, show_sparse, show_sparse_consented_at, created_at")
       .maybeSingle();
     if (error) return json({ error: "update_failed" }, 500);
     if (!data) return json({ error: "not_found" }, 404);
@@ -126,7 +130,7 @@ Deno.serve(async (req) => {
   const { data, error } = await admin
     .from("apiaries")
     .insert({ ...row, owner_id: userId })
-    .select("id, name, lat, lng, h3_cell, country, colony_count, management, created_at")
+    .select("id, name, lat, lng, h3_cell, country, colony_count, management, show_sparse, show_sparse_consented_at, created_at")
     .single();
   if (error) return json({ error: "insert_failed" }, 500);
   return json(data, 201);

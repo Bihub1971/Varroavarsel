@@ -76,6 +76,7 @@ export const nb = {
     "3+": "3 eller flere birøktere",
     "5+": "5 eller flere birøktere",
     "10+": "10 eller flere birøktere",
+    few: "Få innmeldere. Alle har valgt å vise middtrykket på kartet.",
   } as Record<string, string>,
 
   methods: {
@@ -311,7 +312,8 @@ export const nb = {
     county: "Per fylke",
     chooseCounty: "Velg fylke",
     countyNote: (n: number) =>
-      `En måned vises bare når det er minst ${n} fargede ruter. Ruter plasseres i fylket der midtpunktet ligger.`,
+      `En måned vises bare når det er minst ${n} fargede ruter. Ruter plasseres i fylket der midtpunktet ligger. ` +
+      "Større ruter (ca. 16 og 45 km, der det er få innmeldere) teller som én rute hver og kan krysse fylkesgrenser.",
     tooLittle: "For lite data",
     cells: (n: number) => `${n} fargede ruter`,
     cellsHeader: "Fargede ruter",
@@ -368,6 +370,7 @@ export const nb = {
     ariaLabel: "Kart over varroastatus",
     loadError: "Kunne ikke hente kartdata. Prøv å laste siden på nytt.",
     reinvasion: "Tegn på reinvasjon etter behandling",
+    largerArea: "Større område – for få innmeldinger til å vise lokalt",
     lastCount: (date: string) => `Siste telling: ${date}`,
   },
 
@@ -423,6 +426,14 @@ export const nb = {
       "Bare synlig for deg. Bigården teller med i middtrykket på kartet uansett, og driftsformen vises aldri per " +
       "rute. Den styrer hvilke påminnelser du kan få, og brukes i statistikk for hele landet når minst 10 " +
       "behandlingsfrie og 10 andre birøktere har meldt inn.",
+    showSparse:
+      "Vis middtrykket i min rute på kartet selv om det er få innmeldere. Naboer kan da se middtrykket i ruten, " +
+      "og i områder med få birøktere kan de gjette hvem det er. Bigårdens posisjon og nøyaktige tall vises aldri. " +
+      "Du kan slå dette av når som helst.",
+    showSparseHelp:
+      "Gjelder bare der det er for få innmeldinger også i det største området (ca. 45 km på tvers), og bare hvis " +
+      "alle bigårdene med tellinger der har slått dette på. Det gjelder middtrykket, ikke tapskartet.",
+    showSparseSince: (date: string) => `Slått på ${date}.`,
     pickFirst: "Klikk på kartet for å plassere bigården.",
     saveError: "Kunne ikke lagre bigården. Prøv igjen.",
     outsideCountries: "Posisjonen ligger utenfor områdene tjenesten dekker (Norge og Danmark).",
@@ -484,6 +495,8 @@ export const nb = {
       neighbourSummary: (parts: string[]) => parts.join(", "),
       count: (n: number, label: string) => `${n} ${label.toLowerCase()}`,
       reinvasionNearby: "Tegn på reinvasjon i området",
+      ownLargerArea:
+        "Det er for få innmeldinger til å vise din 6 km-rute alene, så fargen gjelder et større område rundt deg.",
       ownGrey: "Ruten din er grå fordi det ennå er for få innmeldinger i området. Del varroavarsel.org med birøktere i nærheten.",
       historyTitle: "Din rute per måned",
       historyHelp: "Fargen på det offentlige kartet for hele kalendermåneder denne sesongen.",
@@ -705,7 +718,9 @@ export const nb = {
     how:
       "Landet er delt inn i sekskantede ruter på ca. 6 km på tvers (ca. 36 km²). For hver rute regner vi ut " +
       "medianen av tellingene de siste 4 ukene, per metode, og sammenligner med grensene under. Gir metodene ulik " +
-      "farge, vises den verste. Nedfall etter behandling brukes ikke i fargene.",
+      "farge, vises den verste. Nedfall etter behandling brukes ikke i fargene. Har en rute for få innmeldere, slås " +
+      "tellingene sammen i et større område på ca. 16 km, og deretter ca. 45 km, til det er minst 3 innmeldere. " +
+      "Hver telling brukes bare i ett område, det minste som har nok innmeldere.",
     table: { method: "Metode", months: "Måneder", greenBelow: "Grønn under", redAbove: "Rød over" },
     tableNote: "Grensene er foreløpige og vil bli justert. Utenfor disse månedene gir ikke metoden farge.",
     reinvasionTitle: "Reinvasjon (⚠)",
@@ -719,7 +734,8 @@ export const nb = {
       "innmeldingen er stengt (høsttap fra 1. januar, vintertap fra 1. juni). Tap i prosent er tapte bifolk delt på " +
       "alle innmeldte bifolk i ruta; sammenslåtte bifolk regnes ikke som tap. Under 10 % er grønn, 10–20 % oransje " +
       "og over 20 % rød (foreløpige grenser). Vi viser også andel innmeldinger med mistenkt varroa/virus, " +
-      "avrundet til nærmeste 10 %. Også her kreves minst 3 ulike birøktere per rute.",
+      "avrundet til nærmeste 10 %. Også her kreves minst 3 ulike birøktere per rute, og ruter med for få " +
+      "innmeldere slås sammen i større områder på samme måte som for middtrykket.",
     timelineTitle: "Tidslinje og utvikling",
     timeline:
       "Med tidslinjen på kartet kan du se hver avsluttede måned i sesongen. Da beregnes fargen bare på tellingene " +
@@ -737,7 +753,9 @@ export const nb = {
     policyUpdate: {
       title: "Personvernerklæringen er oppdatert",
       text:
-        "Du kan nå oppgi driftsform for bigårdene dine (behandler mot varroa eller behandlingsfri drift). " +
+        "Der det er få innmeldere, slår kartet nå sammen ruter til større områder, og du kan velge å vise " +
+        "middtrykket i et stort område med få innmeldere (av som standard). " +
+        "Du kan også oppgi driftsform for bigårdene dine (behandler mot varroa eller behandlingsfri drift). " +
         "Driftsformen er bare synlig for deg, vises aldri på kartet og brukes bare i statistikk for hele landet " +
         "når minst 10 behandlingsfrie og 10 andre birøktere har meldt inn. Du kan også sende innspill fra Min " +
         "side; de leses bare av behandlingsansvarlig. Du trenger ikke å godta noe på nytt.",
@@ -762,9 +780,17 @@ export const nb = {
       "Driftsformen er bare synlig for deg og vises aldri per rute eller fylke. Behandlingsfrie bigårder teller i " +
         "middtrykket på kartet som alle andre. Driftsformen brukes bare i statistikk for hele landet, og bare når " +
         "minst 10 behandlingsfrie og minst 10 andre birøktere har meldt inn.",
-      "Offentlig vises bare ruter på ca. 6 km med farge, «3+», «5+» eller «10+» birøktere og dato for siste " +
-        "telling. Ingen navn, e-postadresser eller bigårder vises noe sted.",
-      "En rute vises bare når minst 3 ulike birøktere har meldt inn. Ellers forblir den grå.",
+      "Offentlig vises bare ruter på ca. 6 km (eller større områder på ca. 16 eller 45 km der det er få " +
+        "innmeldere) med farge, «3+», «5+» eller «10+» birøktere og dato for siste telling. Ingen navn, " +
+        "e-postadresser eller bigårder vises noe sted.",
+      "En rute vises bare når minst 3 ulike birøktere har meldt inn. Har en rute på ca. 6 km for få, slås den " +
+        "sammen med naborutene i et område på ca. 16 km, og deretter ca. 45 km. Hver telling brukes bare i ett " +
+        "område, slik at ingen kan regne seg fram til tellinger fra færre enn 3 birøktere. Ellers forblir ruta grå.",
+      "Unntak, bare for middtrykket: et område på ca. 45 km med færre enn 3 innmeldere kan vises hvis alle som har " +
+        "tellinger der, har krysset av for «Vis middtrykket i min rute på kartet selv om det er få innmeldere» for " +
+        "bigården sin. Det er av som standard, du kan slå det av når som helst, og vi lagrer når du slo det på. " +
+        "Da vises «Få innmeldere» uten antall. Naboer kan se middtrykket i området, og der det er få birøktere, " +
+        "kan de gjette hvem det er. Samtykket gjelder aldri mindre ruter eller tapskartet.",
       "Tapskartet viser per rute bare tap i prosent, «3+», «5+» eller «10+» birøktere og andel innmeldinger med " +
         "mistenkt varroa/virus (avrundet), også her med minst 3 birøktere, og først etter at innmeldingen er stengt.",
       "Innspill leses bare av behandlingsansvarlig. De sendes på e-post til " +
