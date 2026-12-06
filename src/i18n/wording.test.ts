@@ -82,8 +82,8 @@ const adviceDa = (s: string) => {
 describe("Danish: colours are not treatment advice", () => {
   it("the patterns catch Danish advice, including the source's own, and allow the neutral texts", () => {
     for (const bad of ["Der skal straks laves en behandling", "Sæt ind med en tidlig forårsbehandling",
-      "Højt varroatryk – overvej behandling", "Behandl nu", "Bifamilien bør behandles", "over behandlingsgrænsen",
-      "Moderat varroatryk – hold øje med det", "Det er tid til at behandle", "Vi anbefaler behandling",
+      "Højt midetryk – overvej behandling", "Behandl nu", "Bifamilien bør behandles", "over behandlingsgrænsen",
+      "Moderat midetryk – hold øje med det", "Det er tid til at behandle", "Vi anbefaler behandling",
       "du skal behandle", "over skadetærsklen"])
       expect(adviceDa(bad), bad).toBeDefined();
     for (const ok of [da.about.colorsNote, da.treatmentFree.basis, "Nedfald efter behandling",
@@ -93,7 +93,7 @@ describe("Danish: colours are not treatment advice", () => {
   });
 
   it("the colours are called low, moderate and high varroa pressure", () => {
-    expect(da.status.labels).toMatchObject({ green: "Lavt varroatryk", orange: "Moderat varroatryk", red: "Højt varroatryk" });
+    expect(da.status.labels).toMatchObject({ green: "Lavt midetryk", orange: "Moderat midetryk", red: "Højt midetryk" });
   });
 
   it("no text in da.ts gives treatment advice", () => {

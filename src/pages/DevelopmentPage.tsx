@@ -139,6 +139,7 @@ export default function DevelopmentPage() {
               <p className="text-stone-500">{t.common.loading}</p>
             )}
             <p className="mt-1 text-xs text-stone-600">{t.development.countyNote(MIN_SHARE_CELLS)}</p>
+            {APP_COUNTRY === "DK" && <p className="mt-1 text-xs text-stone-600">{t.development.dkWeekNote}</p>}
           </section>
         </>
       )}

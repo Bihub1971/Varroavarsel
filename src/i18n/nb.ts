@@ -326,6 +326,8 @@ export const nb = {
     national: "Hele landet",
     county: "Per fylke",
     chooseCounty: "Velg fylke",
+    /** Shown under the charts only for Denmark (APP_COUNTRY = DK, i.e. the Danish version). */
+    dkWeekNote: "Naturlig nedfall farges bare i uke 24–26, som i Danmarks Biavlerforenings middtellingsgruppe.",
     countyNote: (n: number) =>
       `En måned vises bare når det er minst ${n} fargede ruter. Ruter plasseres i fylket der midtpunktet ligger. ` +
       "Større ruter (ca. 16 og 45 km, der det er få innmeldere) teller som én rute hver og kan krysse fylkesgrenser.",

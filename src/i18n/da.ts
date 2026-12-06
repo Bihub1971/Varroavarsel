@@ -55,9 +55,9 @@ export const da: Messages = {
 
   status: {
     labels: {
-      green: "Lavt varroatryk",
-      orange: "Moderat varroatryk",
-      red: "Højt varroatryk",
+      green: "Lavt midetryk",
+      orange: "Moderat midetryk",
+      red: "Højt midetryk",
       insufficient: "For få indberetninger",
     },
     descriptions: {
@@ -74,7 +74,7 @@ export const da: Messages = {
     "3+": "3 eller flere biavlere",
     "5+": "5 eller flere biavlere",
     "10+": "10 eller flere biavlere",
-    few: "Få indberettere. Alle har valgt at vise varroatrykket på kortet.",
+    few: "Få indberettere. Alle har valgt at vise midetrykket på kortet.",
   },
 
   methods: {
@@ -324,6 +324,7 @@ export const da: Messages = {
     national: "Hele landet",
     county: "Pr. region",
     chooseCounty: "Vælg region",
+    dkWeekNote: "Naturligt midenedfald farves kun i uge 24–26, som i Danmarks Biavlerforenings midetællegruppe.",
     countyNote: (n: number) =>
       `En måned vises kun, når der er mindst ${n} farvede felter. Felterne placeres i den region, hvor midtpunktet ` +
       "ligger. Større felter (ca. 16 og 45 km, hvor der er få indberettere) tæller som ét felt hver og kan krydse " +
@@ -382,7 +383,7 @@ export const da: Messages = {
       "område har indberettet – så kan ingen se tallene for en enkelt biavler. Del varroavarsel.org med biavlere i " +
       "nærheden!",
     offseason:
-      "Kortet viser varroatrykket i sæsonen (maj–oktober). Brug tidslinjen for at se tidligere måneder.",
+      "Kortet viser midetrykket i sæsonen (maj–oktober). Brug tidslinjen for at se tidligere måneder.",
     close: "Luk",
   },
 
@@ -458,16 +459,16 @@ export const da: Messages = {
       treatment_free: "Behandlingsfri drift",
     },
     managementHelp:
-      "Kun synlig for dig. Bigården tæller med i varroatrykket på kortet under alle omstændigheder, og driftsformen " +
+      "Kun synlig for dig. Bigården tæller med i midetrykket på kortet under alle omstændigheder, og driftsformen " +
       "vises aldrig pr. felt. Den styrer, hvilke påmindelser du kan få, og bruges i statistik for hele landet, når " +
       "mindst 10 behandlingsfrie og 10 andre biavlere har indberettet.",
     showSparse:
-      "Vis varroatrykket i mit felt på kortet, selv om der er få indberettere. Naboer kan så se varroatrykket i " +
+      "Vis midetrykket i mit felt på kortet, selv om der er få indberettere. Naboer kan så se midetrykket i " +
       "feltet, og i områder med få biavlere kan de gætte, hvem det er. Bigårdens placering og præcise tal vises " +
       "aldrig. Du kan slå det fra når som helst.",
     showSparseHelp:
       "Gælder kun, hvor der er for få indberetninger også i det største område (ca. 45 km på tværs), og kun hvis " +
-      "alle bigårde med tællinger der har slået det til. Det gælder varroatrykket, ikke tabskortet.",
+      "alle bigårde med tællinger der har slået det til. Det gælder midetrykket, ikke tabskortet.",
     showSparseSince: (date: string) => `Slået til ${date}.`,
     pickFirst: "Klik på kortet for at placere bigården.",
     saveError: "Bigården kunne ikke gemmes. Prøv igen.",
@@ -691,7 +692,7 @@ export const da: Messages = {
     },
     empty_hive_few_bees: {
       label: "Tomt stade eller meget få bier",
-      help: "Bierne er forsvundet. Almindeligt ved højt varroatryk og virus.",
+      help: "Bierne er forsvundet. Almindeligt ved højt midetryk og virus.",
     },
     deformed_wings: {
       label: "Deforme vinger",
@@ -704,7 +705,7 @@ export const da: Messages = {
     },
     mites_on_bottom: {
       label: "Mange mider på bundbakken",
-      help: "Mange døde mider på bunden tyder på højt varroatryk.",
+      help: "Mange døde mider på bunden tyder på højt midetryk.",
     },
     stores_left: {
       label: "Foder tilbage i stadet",
@@ -713,7 +714,7 @@ export const da: Messages = {
   },
 
   lossCauses: {
-    varroa_virus: { label: "Varroa/virus", help: "Højt varroatryk, deforme vinger eller tomt stade." },
+    varroa_virus: { label: "Varroa/virus", help: "Højt midetryk, deforme vinger eller tomt stade." },
     starvation: { label: "Sult", help: "Lidt foder, bier med hovedet ned i cellerne." },
     nosema: { label: "Nosema", help: "Påvist i mikroskop, eller stærk mistanke." },
     queen: { label: "Dronningeproblemer", help: "Dronningeløs, ægglæggende arbejdere eller dårlig dronning." },
@@ -763,12 +764,12 @@ export const da: Messages = {
     title: "Om Varroavarsel",
     intro:
       "Varroavarsel er en gratis tjeneste uden reklamer, hvor biavlere frivilligt indberetter varroatællinger. Målet " +
-      "er at give alle et billede af varroatrykket i nærområdet og gøre det lettere at opdage reinvasion.",
+      "er at give alle et billede af midetrykket i nærområdet og gøre det lettere at opdage reinvasion.",
     colorsTitle: "Hvad farverne betyder – og ikke betyder",
     colorsNote:
       "Varroavarsel viser kun tællinger, som biavlere selv har indberettet. Farverne er ingen anbefaling om " +
       "behandling. Grænserne er hentet fra faglige råd for bifamilier, der behandles mod varroa, og bruges her kun " +
-      "til at vise, om varroatrykket i et område er lavt, moderat eller højt. Behandlingsfrie bifamilier kan " +
+      "til at vise, om midetrykket i et område er lavt, moderat eller højt. Behandlingsfrie bifamilier kan " +
       "udvikle sig anderledes.",
     tocTitle: "Indhold",
     timelineLossTitle: "Tidslinje og tabskort",
@@ -818,7 +819,7 @@ export const da: Messages = {
       "Danmark er endnu ikke fastlagt [DA-PLASSHOLDER: danske tabsgrænser], så danske felter vises ikke på " +
       "tabskortet endnu. Vi viser også andelen af indberetninger med mistanke om varroa/virus, afrundet til " +
       "nærmeste 10 %. Også her kræves mindst 3 forskellige biavlere pr. felt, og felter med for få indberettere " +
-      "lægges sammen i større områder på samme måde som for varroatrykket.",
+      "lægges sammen i større områder på samme måde som for midetrykket.",
     timelineTitle: "Tidslinje og udvikling",
     timeline:
       "Med tidslinjen på kortet kan du se hver afsluttet måned i sæsonen. Så beregnes farven kun på tællingerne i den " +
@@ -838,7 +839,7 @@ export const da: Messages = {
       text:
         "Varroavarsel findes nu også på dansk og for bigårde i Danmark. Det sprog, du vælger (norsk eller dansk), " +
         "gemmes i browseren og på din profil, så e-mailene kommer på det rigtige sprog. Hvor der er få " +
-        "indberettere, lægger kortet felter sammen til større områder, og du kan vælge at vise varroatrykket i et " +
+        "indberettere, lægger kortet felter sammen til større områder, og du kan vælge at vise midetrykket i et " +
         "stort område med få indberettere (fra som standard). Du kan også angive driftsform for dine bigårde " +
         "(behandler mod varroa eller behandlingsfri drift); den er kun synlig for dig og bruges kun i statistik for " +
         "hele landet. Input, du sender fra Min side, læses kun af den dataansvarlige. Du behøver ikke at acceptere " +
@@ -864,7 +865,7 @@ export const da: Messages = {
     visible: [
       "Den præcise placering og navnet på dine bigårde er kun synlig for dig.",
       "Driftsformen er kun synlig for dig og vises aldrig pr. felt eller region. Behandlingsfrie bigårde tæller i " +
-        "varroatrykket på kortet som alle andre. Driftsformen bruges kun i statistik for hele landet, og kun når " +
+        "midetrykket på kortet som alle andre. Driftsformen bruges kun i statistik for hele landet, og kun når " +
         "mindst 10 behandlingsfrie og mindst 10 andre biavlere har indberettet.",
       "Offentligt vises kun felter på ca. 6 km (eller større områder på ca. 16 eller 45 km, hvor der er få " +
         "indberettere) med farve, «3+», «5+» eller «10+» biavlere og dato for seneste tælling. Ingen navne, " +
@@ -872,10 +873,10 @@ export const da: Messages = {
       "Et felt vises kun, når mindst 3 forskellige biavlere har indberettet. Har et felt på ca. 6 km for få, lægges " +
         "det sammen med nabofelterne i et område på ca. 16 km og derefter ca. 45 km. Hver tælling bruges kun i ét " +
         "område, så ingen kan regne sig frem til tællinger fra færre end 3 biavlere. Ellers forbliver feltet gråt.",
-      "Undtagelse, kun for varroatrykket: et område på ca. 45 km med færre end 3 indberettere kan vises, hvis alle, " +
-        "der har tællinger der, har sat kryds ved «Vis varroatrykket i mit felt på kortet, selv om der er få " +
+      "Undtagelse, kun for midetrykket: et område på ca. 45 km med færre end 3 indberettere kan vises, hvis alle, " +
+        "der har tællinger der, har sat kryds ved «Vis midetrykket i mit felt på kortet, selv om der er få " +
         "indberettere» for deres bigård. Det er slået fra som standard, du kan slå det fra når som helst, og vi " +
-        "gemmer, hvornår du slog det til. Så vises «Få indberettere» uden antal. Naboer kan se varroatrykket i " +
+        "gemmer, hvornår du slog det til. Så vises «Få indberettere» uden antal. Naboer kan se midetrykket i " +
         "området, og hvor der er få biavlere, kan de gætte, hvem det er. Samtykket gælder aldrig mindre felter " +
         "eller tabskortet.",
       "Tabskortet viser pr. felt kun tab i procent, «3+», «5+» eller «10+» biavlere og andelen af indberetninger " +

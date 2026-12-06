@@ -49,7 +49,7 @@ const TEXT = {
     subjectOne: (name: string) => `Tid til en ny varroatælling: ${name}`,
     subject: "Tid til en ny varroatælling",
     introMonthly:
-      "Det er tid til månedens varroatælling. Jævnlige tællinger gør det lettere at følge varroatrykket gennem " +
+      "Det er tid til månedens varroatælling. Jævnlige tællinger gør det lettere at følge midetrykket gennem " +
       "sæsonen og at opdage reinvasion fra nabobigårde eller vilde bifamilier.",
     intro:
       "Det er tid til at tælle naturligt nedfald igen. Stiger nedfaldet efter behandlingen, kan der komme mider ind " +
