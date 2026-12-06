@@ -73,6 +73,12 @@ const onLand = new Map<string, boolean>();
  * Whether a cell's centre lies in a supported country (NO/DK polygons, which include a sea buffer
  * for islands). The map draws the grey grid below the basemap's water, which hides the rest of the sea.
  */
+/** Country of a cell's centre (NO, DK) or null: the same borders as save-apiary. */
+export function cellCountry(cell: string): string | null {
+  const [lat, lng] = cellToLatLng(cell);
+  return countryFor(lat, lng);
+}
+
 export function cellOnLand(cell: string): boolean {
   let v = onLand.get(cell);
   if (v === undefined) {

@@ -4,7 +4,7 @@ import { applyLocalizedLabels, maplibregl, MAP_STYLE_URL as STYLE_URL } from "..
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import { supabase } from "../lib/supabase";
-import { cellCenter, cellFor, cellRing, cellsInBounds, cellOnLand, coveringCells, isLargerArea } from "../lib/h3";
+import { cellCenter, cellCountry, cellFor, cellRing, cellsInBounds, cellOnLand, coveringCells, isLargerArea } from "../lib/h3";
 import { cellToCenterChild, getResolution } from "h3-js";
 import { cellsBounds, FIT_MAX_ZOOM, fitPadding } from "../lib/fitView";
 import { formatDate, formatMonth, formatMonthShort, formatNumber, STATUS_COLORS, todayIso } from "../lib/labels";
@@ -465,7 +465,14 @@ export default function MapPage() {
     if (def === NOW && cells === null) return;
     if (history === null) return;
     autoDefault.current = null; // decided once per season; the user's own choice of "now" is kept
-    const month = fallbackMonth(def, def === NOW ? cells?.length ?? null : null, history, monthList);
+    // Only cells in the country of the language count: the Danish map never opens on Norwegian cells (or v.v.).
+    const here = (cell: string) => cellCountry(cell) === APP_COUNTRY;
+    const month = fallbackMonth(
+      def,
+      def === NOW ? cells?.filter((c) => here(c.h3_cell)).length ?? null : null,
+      history.filter((r) => here(r.h3_cell)),
+      monthList,
+    );
     if (month) {
       setPosition(month);
       setFallback(month);
@@ -500,7 +507,7 @@ export default function MapPage() {
     const map = mapRef.current;
     const month = fitPending.current;
     if (!map || !styleReady || !shown || month === null || position !== month) return;
-    const bounds = cellsBounds(shown.map((c) => c.h3_cell));
+    const bounds = cellsBounds(shown.map((c) => c.h3_cell).filter((c) => cellCountry(c) === APP_COUNTRY));
     if (!bounds) return;
     const frame = requestAnimationFrame(() => {
       if (fitPending.current !== month) return;

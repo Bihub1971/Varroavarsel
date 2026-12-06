@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getResolution, gridDisk } from "h3-js";
-import { cellFor, cellRing, cellsInBounds, H3_RESOLUTION } from "./h3";
+import { getResolution, gridDisk, latLngToCell } from "h3-js";
+import { cellCountry, cellFor, cellRing, cellsInBounds, H3_RESOLUTION } from "./h3";
 
 describe("h3 helpers", () => {
   it("uses resolution 6", () => {
@@ -33,5 +33,14 @@ describe("h3 helpers", () => {
     const ms = performance.now() - t0;
     expect(rings).toHaveLength(500);
     expect(ms).toBeLessThan(100);
+  });
+});
+
+describe("cellCountry", () => {
+  it("Norway, Denmark or null (sea, Sweden)", () => {
+    expect(cellCountry(latLngToCell(58.1, 7.4, 4))).toBe("NO"); // Lyngdal/Mandal
+    expect(cellCountry(latLngToCell(55.4, 10.39, 6))).toBe("DK"); // Odense
+    expect(cellCountry(latLngToCell(57.0, 4.0, 6))).toBeNull(); // North Sea
+    expect(cellCountry(latLngToCell(59.33, 18.07, 6))).toBeNull(); // Stockholm
   });
 });
