@@ -392,6 +392,7 @@ export const da: Messages = {
     reinvasion: "Tegn på reinvasion efter behandling",
     largerArea: "Større område – for få indberetninger til at vise lokalt",
     noThresholdDk: "Ingen dansk tærskel for denne periode",
+    fallbackMonth: (month: string) => `Ingen nye tællinger de seneste 4 uger. Viser ${month}, seneste måned med data.`,
     lastCount: (date: string) => `Seneste tælling: ${date}`,
   },
 

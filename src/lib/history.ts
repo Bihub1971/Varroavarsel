@@ -53,6 +53,27 @@ export function defaultPosition(pos: Position[], months: number[], today: string
   return inSeason || months_.length === 0 ? NOW : months_[months_.length - 1];
 }
 
+/**
+ * When the map opens on an empty default position ("now" without fresh counts, or an empty last month), the
+ * latest completed month that has coloured cells, so the map does not open empty. null: keep the default
+ * (it has cells, there is no month with cells, or the data are not loaded yet).
+ */
+export function fallbackMonth(
+  defaultPos: Position,
+  nowCells: number | null,
+  rows: HistoryRow[] | null,
+  months: string[],
+): string | null {
+  if (rows === null) return null;
+  if (defaultPos === NOW ? nowCells !== 0 : rows.some((r) => r.month === defaultPos)) return null;
+  // Only months on the timeline (the server's list can differ, e.g. around the turn of a month).
+  const latest = rows.reduce<string | null>(
+    (m, r) => (months.includes(r.month) && (m === null || r.month > m) ? r.month : m),
+    null,
+  );
+  return latest !== null && latest !== defaultPos ? latest : null;
+}
+
 export function cellsForMonth(rows: HistoryRow[], month: string): PublicCell[] {
   return rows.filter((r) => r.month === month);
 }

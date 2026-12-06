@@ -5,6 +5,7 @@ import {
   completedMonths,
   currentSeasonYear,
   defaultPosition,
+  fallbackMonth,
   monthShares,
   NOW,
   positions,
@@ -96,5 +97,31 @@ describe("month shares", () => {
   it("can be limited to some cells (a county)", () => {
     const [aug] = monthShares(rows, ["2026-08-01"], (c) => c !== "e");
     expect(aug).toMatchObject({ green: 3, orange: 1, red: 0, total: 4, enough: false });
+  });
+});
+
+describe("fallbackMonth (map opens on the latest month with colours when the default is empty)", () => {
+  const row = (month: string): HistoryRow => ({ month, h3_cell: "x", status: "green", reporters: "3+", reinvasion_flag: false, updated_at: month });
+  const rows = [row("2026-05-01"), row("2026-08-01"), row("2026-09-01"), row("2026-06-01")];
+  const months = ["2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01"];
+  it("'now' without fresh counts: the latest month with cells", () => {
+    expect(fallbackMonth(NOW, 0, rows, months)).toBe("2026-09-01");
+  });
+  it("'now' with cells, or not loaded yet: keep the default", () => {
+    expect(fallbackMonth(NOW, 4, rows, months)).toBeNull();
+    expect(fallbackMonth(NOW, null, rows, months)).toBeNull();
+    expect(fallbackMonth(NOW, 0, null, months)).toBeNull();
+  });
+  it("empty last month (off season): the latest month with cells", () => {
+    expect(fallbackMonth("2026-10-01", null, rows, months)).toBe("2026-09-01");
+    expect(fallbackMonth("2026-09-01", null, rows, months)).toBeNull();
+  });
+  it("only months on the timeline", () => {
+    expect(fallbackMonth(NOW, 0, rows, ["2026-05-01", "2026-06-01", "2026-07-01"])).toBe("2026-06-01");
+    expect(fallbackMonth(NOW, 0, [row("2026-10-01")], ["2026-05-01"])).toBeNull();
+  });
+  it("no month with cells at all: keep the default", () => {
+    expect(fallbackMonth(NOW, 0, [], months)).toBeNull();
+    expect(fallbackMonth("2026-10-01", null, [], months)).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import {
   completedMonths,
   currentSeasonYear,
   defaultPosition,
+  fallbackMonth,
   NOW,
   positions as timelinePositions,
   seasonMonths,
@@ -206,6 +207,9 @@ export default function MapPage() {
   const [year, setYear] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryRow[] | null>(null);
   const [position, setPosition] = useState<Position>(NOW);
+  // Set when the map opened on the latest month with colours because the default position was empty.
+  const [fallback, setFallback] = useState<string | null>(null);
+  const autoDefault = useRef<Position | null>(null);
   const [playing, setPlaying] = useState(false);
   const timelineRef = useRef<Timeline>({ position: NOW, history: null, months: [] });
   const panel = useRef<HTMLDivElement>(null);
@@ -369,7 +373,12 @@ export default function MapPage() {
   useEffect(() => {
     if (!months || year === null) return;
     setPlaying(false);
-    setPosition(year === currentSeasonYear(today, months) ? defaultPosition(pos, months, today) : pos[pos.length - 2] ?? NOW);
+    setFallback(null);
+    const current = year === currentSeasonYear(today, months);
+    const p = current ? defaultPosition(pos, months, today) : pos[pos.length - 2] ?? NOW;
+    // Only the current season's default may move to an earlier month (and only once, see below).
+    autoDefault.current = current ? p : null;
+    setPosition(p);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [months, year]);
   useEffect(() => {
@@ -409,6 +418,7 @@ export default function MapPage() {
   }, [playing, position, pos]);
   const togglePlay = () => {
     if (playing) return setPlaying(false);
+    autoDefault.current = null;
     if (pos.indexOf(position) >= pos.length - 1) setPosition(pos[0]);
     setPlaying(true);
   };
@@ -442,6 +452,20 @@ export default function MapPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeKey(mode)]);
+
+  // An empty default ("now" without fresh counts, or an empty last month): open on the latest month with colours.
+  useEffect(() => {
+    const def = autoDefault.current;
+    if (def === null || mode.kind !== "mites" || position !== def) return;
+    if (def === NOW && cells === null) return;
+    if (history === null) return;
+    autoDefault.current = null; // decided once per season; the user's own choice of "now" is kept
+    const month = fallbackMonth(def, def === NOW ? cells?.length ?? null : null, history, monthList);
+    if (month) {
+      setPosition(month);
+      setFallback(month);
+    }
+  }, [cells, history, position, mode.kind, monthList]);
 
   // What the map shows: the live layer, or one completed month from the history.
   const shown: AnyCell[] | null = useMemo(() => {
@@ -514,6 +538,8 @@ export default function MapPage() {
             value={position}
             onChange={(p) => {
               setPlaying(false);
+              setFallback(null);
+              autoDefault.current = null;
               setPosition(p);
             }}
             playing={playing}
@@ -522,6 +548,9 @@ export default function MapPage() {
             year={year ?? 0}
             onYear={setYear}
           />
+        )}
+        {mode.kind === "mites" && fallback !== null && position === fallback && (
+          <p className="mt-1 text-xs text-stone-600">{t.map.fallbackMonth(formatMonth(fallback))}</p>
         )}
         {noThreshold && <p className="mt-1 text-xs text-stone-600">{t.map.noThresholdDk}</p>}
       </div>

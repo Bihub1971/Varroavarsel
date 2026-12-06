@@ -393,6 +393,8 @@ export const nb = {
     largerArea: "Større område – for få innmeldinger til å vise lokalt",
     /** Danish counts outside the weeks and months that have Danish thresholds give no colour. */
     noThresholdDk: "Ingen dansk terskel for denne perioden",
+    /** The map opened on the latest month with colours because the default ("now" or the last month) was empty. */
+    fallbackMonth: (month: string) => `Ingen ferske tellinger de siste 4 ukene. Viser ${month}, siste måned med data.`,
     lastCount: (date: string) => `Siste telling: ${date}`,
   },
 
