@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { treatmentDropLevel } from "./mySide";
 import {
   buildPlan,
   COLUMNS,
@@ -156,6 +157,18 @@ describe("merging (one count per apiary, date and method)", () => {
       { metode: "nedfall_etter_behandling", kube: "2", midd: "500" },
     );
     expect(buildPlan(r, both).counts[0]).toMatchObject({ method: "treatment_drop", value: 400, colonies: 2 });
+  });
+
+  it("treatment drop is the total for the whole period, never divided by nedfall_dager", () => {
+    // Denmark, oxalic acid in December: board in during the drip and up to 14 days after.
+    const low = rows({ metode: "nedfall_etter_behandling", dato: "20.12.2025", kube: "1", midd: "180", nedfall_dager: "14" });
+    const high = rows({ metode: "nedfall_etter_behandling", dato: "20.12.2025", kube: "1", midd: "210", nedfall_dager: "14" });
+    const lowCount = buildPlan(low, both).counts[0];
+    const highCount = buildPlan(high, both).counts[0];
+    expect(lowCount).toMatchObject({ method: "treatment_drop", value: 180 });
+    expect(highCount).toMatchObject({ method: "treatment_drop", value: 210 });
+    expect(treatmentDropLevel(lowCount.value, "DK", "2025-12-20")).toBe("low");
+    expect(treatmentDropLevel(highCount.value, "DK", "2025-12-20")).toBe("high");
   });
 
   it("treatment drop without a treatment is accepted with a warning", () => {
