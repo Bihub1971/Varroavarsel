@@ -1,10 +1,11 @@
 // All user-facing text, Norwegian (bokmål).
 //
-// To add Danish: create da.ts with `export const da: Messages = { ... }` (TypeScript then
-// requires exactly the same keys) and register it in ./index.ts.
-// Keep keys in English; only values are translated.
+// Danish is in da.ts (typed as Messages, so TypeScript requires exactly the same keys; i18n.test.ts also
+// compares the structure). Keep keys in English; only values are translated. Text that depends on the country
+// (thresholds, sources, privacy) describes the country of the language: Norway here, Denmark in da.ts.
 
 import type { ApiaryManagement, CellStatus, CountMethod, LossCause, LossSign, TreatmentMethod } from "../lib/types";
+import type { Lang } from "./lang";
 import type { ErrorCode as ImportErrorCode, WarningCode as ImportWarningCode } from "../lib/csvImport";
 
 type MethodText = { label: string; unit: string; help: string };
@@ -54,6 +55,8 @@ export const nb = {
     openMenu: "Åpne meny",
     closeMenu: "Lukk meny",
     menu: "Meny",
+    language: "Språk",
+    languageNames: { nb: "Norsk", da: "Dansk" } satisfies Record<Lang, string>,
   },
 
   status: {
@@ -101,6 +104,13 @@ export const nb = {
         "Som alkoholvask, men bierne ristes med to spiseskjeer melis i et glass med netting og slippes tilbake i kuben. " +
         "Prosent = midd ÷ antall bier × 100.",
     },
+    co2: {
+      label: "CO₂ (varroatester)",
+      unit: "% angrep",
+      help:
+        "Bruker du varroatester med CO₂, velg CO₂. Resultatet dobles før fargelegging, fordi CO₂ bare løsner " +
+        "omtrent halvparten av middene (Danmarks Biavlerforening). Oppgi målt prosent: midd ÷ antall bier × 100.",
+    },
     treatment_drop: {
       label: "Nedfall etter behandling",
       unit: "midd totalt",
@@ -142,6 +152,9 @@ export const nb = {
     zoomHint: "Zoom inn for å se rutenettet. Områder uten farge har for få innmeldinger.",
     reinvasion: "Mulig reinvasjon",
     reinvasionLine: "⚠ = tegn på reinvasjon: stigende nedfall etter behandling hos minst 2 birøktere i ruten",
+    co2:
+      "CO₂-tellinger dobles før fargelegging, fordi CO₂ bare løsner omtrent halvparten av middene (Danmarks " +
+      "Biavlerforening).",
   },
 
   treatmentFree: {
@@ -190,8 +203,10 @@ export const nb = {
       "bigard: navnet på bigården slik det står under Mine bigårder. Stemmer det ikke, velger du riktig bigård " +
         "etter at filen er lest.",
       "dato, behandling_start og behandling_slutt: dd.mm.åååå, for eksempel 15.08.2026.",
-      "metode: naturlig_nedfall, alkoholvask, melisrulling eller nedfall_etter_behandling.",
-      "Alkoholvask og melisrulling: fyll ut prosent, eller midd og antall_bier. Har alle kubene antall_bier, regnes " +
+      "metode: naturlig_nedfall, alkoholvask, melisrulling, co2 eller nedfall_etter_behandling.",
+      "Bruker du varroatester med CO₂, velg co2. Resultatet dobles før fargelegging, fordi CO₂ bare løsner " +
+        "omtrent halvparten av middene (Danmarks Biavlerforening). Fyll ut målt prosent, eller midd og antall_bier.",
+      "Alkoholvask, melisrulling og co2: fyll ut prosent, eller midd og antall_bier. Har alle kubene antall_bier, regnes " +
         "prosenten av summen av midd og bier; ellers brukes snittet av kubenes prosent.",
       "Naturlig nedfall: midd og nedfall_dager (antall døgn brettet sto inne). Vi regner midd per døgn for hver " +
         "kube og bruker snittet.",
@@ -355,6 +370,11 @@ export const nb = {
     "50": "Trøndelag",
     "55": "Troms",
     "56": "Finnmark",
+    "DK-81": "Region Nordjylland",
+    "DK-82": "Region Midtjylland",
+    "DK-83": "Region Syddanmark",
+    "DK-84": "Region Hovedstaden",
+    "DK-85": "Region Sjælland",
   } as Record<string, string>,
 
   mapInfo: {
@@ -371,6 +391,8 @@ export const nb = {
     loadError: "Kunne ikke hente kartdata. Prøv å laste siden på nytt.",
     reinvasion: "Tegn på reinvasjon etter behandling",
     largerArea: "Større område – for få innmeldinger til å vise lokalt",
+    /** Danish counts outside the weeks and months that have Danish thresholds give no colour. */
+    noThresholdDk: "Ingen dansk terskel for denne perioden",
     lastCount: (date: string) => `Siste telling: ${date}`,
   },
 
@@ -528,12 +550,14 @@ export const nb = {
       ongoing: "pågår",
       ariaLabel: (method: string) => `Graf over ${method.toLowerCase()} over tid`,
       tooltip: (date: string, value: string, unit: string) => `${date}: ${value} ${unit}`,
+      adjustedTitle: (method: string, unit: string) => `${method}, justert × 2 (${unit})`,
     },
     table: {
       title: "Alle tellinger",
       date: "Dato",
       method: "Metode",
       value: "Verdi",
+      adjusted: (measured: string, adjusted: string) => `målt ${measured} · justert ${adjusted}`,
     },
     treatmentsTitle: "Behandlinger",
     treatmentWithProduct: (method: string, product: string) => `${method} (${product})`,
@@ -541,15 +565,32 @@ export const nb = {
       to ? `${method}: ${from} – ${to}` : `${method}: fra ${from} (pågår)`,
     treatmentDrop: {
       title: "Nedfall etter behandling",
-      help:
-        "Tolkning etter Norbis av totalt nedfall etter oksalsyrebehandling. Brukes ikke i trafikklyset på kartet.",
-      levels: {
-        low: "Under 250 midd: lavt angrep.",
-        medium:
-          "250–1000 midd: Moderat angrep. Over 500 midd kan bety at behandlingen ikke har virket godt nok, " +
-          "særlig hvis det fortsatt var forseglet yngel i bifolket. Vurder strategien.",
-        high: "Over 1000 midd: behandlingene har ikke vært tilstrekkelige, og strategien bør endres.",
+      /** Interpretation by the country the apiary stands in. Text only, never part of the map colours. */
+      byCountry: {
+        NO: {
+          help:
+            "Tolkning etter Norbis av totalt nedfall etter oksalsyrebehandling. Brukes ikke i trafikklyset på kartet.",
+          levels: {
+            low: "Under 250 midd: lavt angrep.",
+            medium:
+              "250–1000 midd: Moderat angrep. Over 500 midd kan bety at behandlingen ikke har virket godt nok, " +
+              "særlig hvis det fortsatt var forseglet yngel i bifolket. Vurder strategien.",
+            high: "Over 1000 midd: behandlingene har ikke vært tilstrekkelige, og strategien bør endres.",
+          } as Record<string, string>,
+        },
+        DK: {
+          help:
+            "Tolkning av totalt nedfall under behandlingen for bigårder i Danmark. Kilde: Varroa – den " +
+            "bæredygtige strategi, 2026. Brukes ikke i trafikklyset på kartet.",
+          levels: {
+            low: "Desember (oksalsyre), under 200 midd: lavt.",
+            high: "Desember (oksalsyre), 200 midd eller mer: høyt.",
+            highSummer: "Under sommerbehandlingen, over 1000 midd: høyt.",
+            noLimit: "Under sommerbehandlingen, 1000 midd eller færre: kilden har ingen grense for dette.",
+          } as Record<string, string>,
+        },
       },
+      noInterpretation: "Kilden har ingen tolkning for denne måneden.",
       value: (n: string, date: string) => `${n} midd (${date})`,
     },
   },
@@ -735,8 +776,23 @@ export const nb = {
       "farge, vises den verste. Nedfall etter behandling brukes ikke i fargene. Har en rute for få innmeldere, slås " +
       "tellingene sammen i et større område på ca. 16 km, og deretter ca. 45 km, til det er minst 3 innmeldere. " +
       "Hver telling brukes bare i ett område, det minste som har nok innmeldere.",
-    table: { method: "Metode", months: "Måneder", greenBelow: "Grønn under", redAbove: "Rød over" },
+    table: {
+      method: "Metode",
+      months: "Måneder",
+      greenBelow: "Grønn under",
+      redAbove: "Rød over",
+      weeks: (from: number, to: number) => `uke ${from}–${to}`,
+      orMore: (value: string) => `${value} eller mer`,
+    },
     tableNote: "Grensene er foreløpige og vil bli justert. Utenfor disse månedene gir ikke metoden farge.",
+    noModerate: "Der grønn og rød grense er like, finnes ingen oransje (moderat) sone.",
+    countryDifference:
+      "Bigårder i Danmark vurderes etter danske grenser fra Danmarks Biavlerforening. Der er 3 % eller mer høyt " +
+      "for prosentmetodene, uten oransje sone, mens nøyaktig 3,0 % er moderat i Norge. Naturlig nedfall gir farge " +
+      "i Danmark bare i uke 24–26.",
+    co2:
+      "CO₂-tellinger (varroatester) dobles før fargelegging, fordi CO₂ bare løsner omtrent halvparten av middene " +
+      "(Danmarks Biavlerforening). Den målte verdien lagres uendret og vises på Min side sammen med den justerte.",
     reinvasionTitle: "Reinvasjon (⚠)",
     reinvasion:
       "En bigård har tegn på reinvasjon når det etter siste avsluttede behandling finnes minst to tellinger av " +
@@ -767,12 +823,13 @@ export const nb = {
     policyUpdate: {
       title: "Personvernerklæringen er oppdatert",
       text:
-        "Der det er få innmeldere, slår kartet nå sammen ruter til større områder, og du kan velge å vise " +
-        "middtrykket i et stort område med få innmeldere (av som standard). " +
-        "Du kan også oppgi driftsform for bigårdene dine (behandler mot varroa eller behandlingsfri drift). " +
-        "Driftsformen er bare synlig for deg, vises aldri på kartet og brukes bare i statistikk for hele landet " +
-        "når minst 10 behandlingsfrie og 10 andre birøktere har meldt inn. Du kan også sende innspill fra Min " +
-        "side; de leses bare av behandlingsansvarlig. Du trenger ikke å godta noe på nytt.",
+        "Varroavarsel finnes nå også på dansk og for bigårder i Danmark. Språket du velger (norsk eller dansk), " +
+        "lagres i nettleseren og på profilen din, slik at e-postene kommer på riktig språk. Der det er få " +
+        "innmeldere, slår kartet sammen ruter til større områder, og du kan velge å vise middtrykket i et stort " +
+        "område med få innmeldere (av som standard). Du kan også oppgi driftsform for bigårdene dine (behandler " +
+        "mot varroa eller behandlingsfri drift); den er bare synlig for deg og brukes bare i statistikk for hele " +
+        "landet. Innspill du sender fra Min side, leses bare av behandlingsansvarlig. Du trenger ikke å godta noe " +
+        "på nytt.",
       read: "Les personvernerklæringen",
       close: "OK",
     },
@@ -787,6 +844,8 @@ export const nb = {
         "sendt (bigård og dato).",
       "Innspill du sender fra Min side (tekst, kategori og tidspunkt).",
       "Tidspunktet da du godtok denne personvernerklæringen.",
+      "Språket du har valgt (norsk eller dansk), i nettleseren og på profilen din, slik at e-postene kommer på " +
+        "riktig språk.",
     ],
     visibleTitle: "Hvem som ser hva",
     visible: [
@@ -839,6 +898,8 @@ export const nb = {
     deleteButton: "Slett konto og alle data",
     deleting: "Sletter …",
     deleteError: "Noe gikk galt. Prøv igjen eller kontakt oss.",
+    /** Danish: hidden until there is a Danish way to contribute. */
+    showSupport: true as boolean,
     supportTitle: "Vil du bidra?",
     support: [
       "Varroavarsel er gratis og uten reklame. Drift av database, e-post og domene koster rundt 3 500 kr i året, " +

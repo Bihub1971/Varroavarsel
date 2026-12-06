@@ -1,5 +1,18 @@
 <!doctype html>
-<html lang="nb">
+{{ if eq .Data.lang "da" }}<html lang="da">
+<body style="margin:0;padding:24px;background:#fafaf9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917;line-height:1.5">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:12px;padding:24px">
+    <h1 style="margin:0 0 12px;font-size:20px">Log ind på Varroavarsel</h1>
+    <p style="margin:0 0 20px">Tryk på knappen for at logge ind. Linket og koden er gyldige i en time.</p>
+    <p style="margin:0 0 24px">
+      <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#b45309;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">Log ind</a>
+    </p>
+    <p style="margin:0 0 8px">Kan du ikke logge ind med linket, f.eks. fordi det åbnes i en anden browser? Skriv i stedet denne kode på login-siden:</p>
+    <p style="margin:0 0 24px;font-size:28px;font-weight:700;letter-spacing:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">{{ .Token }}</p>
+    <p style="margin:0;font-size:13px;color:#57534e">Har du ikke bedt om at logge ind, kan du se bort fra denne e-mail.</p>
+  </div>
+</body>
+</html>{{ else }}<html lang="nb">
 <body style="margin:0;padding:24px;background:#fafaf9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917;line-height:1.5">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:12px;padding:24px">
     <h1 style="margin:0 0 12px;font-size:20px">Logg inn på Varroavarsel</h1>
@@ -12,4 +25,4 @@
     <p style="margin:0;font-size:13px;color:#57534e">Har du ikke bedt om å logge inn, kan du se bort fra denne e-posten.</p>
   </div>
 </body>
-</html>
+</html>{{ end }}

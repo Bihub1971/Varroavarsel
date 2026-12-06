@@ -7,9 +7,9 @@ Legg denne filen i rotmappen til et nytt repo som `CLAUDE.md`, og start Claude C
 
 En frittstående, gratis og reklamefri nettjeneste der birøktere frivillig melder inn varroatellinger.
 Offentlig vises bare et anonymt kart med sekskantruter (~5 km) farget grønn / oransje / rød.
-Brukergrensesnitt på norsk (bokmål). Kode, tabellnavn og kommentarer på engelsk.
-Tjenesten skal senere utvides til Danmark (dansk språk og danske terskler). Dette er forberedt i datamodell og
-kode, men ikke bygget. Se «Språk og land».
+Brukergrensesnitt på norsk (bokmål) og dansk (bryter NO/DA). Kode, tabellnavn og kommentarer på engelsk.
+Dansk og Danmark er bygget (grenen `dansk`, 2026-12-06), men dansk vises ikke i produksjon før språkvask og
+plassholdere er ferdige. Se «Språk og land».
 
 ## Teknologi
 
@@ -198,6 +198,18 @@ som innmeldere. Startverdier for Norge (foreløpige; Danmark har ingen terskler 
 Hvis metodene gir ulik status i samme celle, brukes den verste. `treatment_drop` brukes ikke i trafikklyset,
 bare til reinvasjonsflagget.
 
+Danske terskler (Danmarks Biavlerforening, «Varroa – den bæredygtige strategi», 2026, s. 15–16; besluttet
+2026-12-06): naturlig nedfall bare i ISO-uke 24–26 (`thresholds.week_from/week_to`): lav under 2, moderat 2 til og
+med 8, høy over 8. Prosentmetoder: under 3 % lav, 3 % eller mer høy, ingen moderat (like grenser i
+`private.severity` = ingen moderat sone; grønn ≤ rød sjekkes). Månedene for 3 %-grensen er en plassholder (som de
+norske, mai–oktober). Kirchhain-tabellen brukes ikke. Danske tapsgrenser: ikke satt (plassholder). All bruk av
+terskler går via `private.threshold_for(country, method, dag)`.
+
+CO₂ (varroatester) er egen metode `co2` (% angrep): råverdien lagres uendret og dobles før fargelegging i begge
+land (`private.colour_value`, `CO2_FACTOR` i `src/lib/methods.ts`, test sjekker at de er like). Samme grenser som
+alkoholvask. Nedfall etter behandling tolkes på Min side etter bigårdens land: Norbi i Norge; i Danmark desember
+(oksalsyre) under 200 lav, 200 eller mer høy, sommer (juni–september) over 1000 høy. Aldri handlingsråd.
+
 ### Tapskart (sesongvis)
 
 Lag `public_cell_losses(season text, period text)` som returnerer per celle: tap i prosent (samlet for alle
@@ -279,15 +291,28 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
 
 ## Språk og land
 
-- All tekst i brukergrensesnittet ligger i `src/i18n/nb.ts`. Komponenter bruker `t.…` fra `src/i18n`, aldri
-  tekst direkte i JSX. En test (`src/i18n/i18n.test.ts`) feiler hvis norske bokstaver eller JSX-tekst dukker opp
-  utenfor `src/i18n`.
-- Dansk legges til som `src/i18n/da.ts` typet som `Messages` (samme nøkler som `nb`), og registreres i
-  `src/i18n/index.ts`. Kartetiketter følger `t.meta.mapNameFields`, datoer og tall `t.meta.locale`.
-- Landet nettstedet betjener settes i `src/config.ts` (`APP_COUNTRY`). Det styrer startutsnittet på kartet og
-  hvilke terskler Om-siden viser. Databasen har allerede `country` per bigård og per terskel.
-- Før dansk lansering: danske terskler i en migrasjon, `da.ts`, valg av språk/land (domene eller miljøvariabel),
-  og personvernteksten på dansk.
+- All tekst i brukergrensesnittet ligger i `src/i18n/nb.ts` og `src/i18n/da.ts` (typet som `Messages`, samme
+  nøkler; `i18n.test.ts` sammenligner strukturen). Komponenter bruker `t.…` fra `src/i18n`, aldri tekst direkte i
+  JSX. En test feiler hvis norske/danske bokstaver eller JSX-tekst dukker opp utenfor `src/i18n`.
+- Språkvalg (`src/i18n/lang.ts`): `?lang=da|nb` > valg lagret i nettleseren (localStorage, try/catch) > profilen
+  (`user_metadata.lang`, synkes etter innlogging) > nettleserspråket (dansk hvis `da`, ellers norsk). Bryteren
+  NO/DA står i toppmenyen; bytte lagrer og laster siden på nytt (`t` er en konstant). `?lang=` fremfor `/da`
+  fordi rutene har norske navn. `hreflang` og `og:locale:alternate` legges inn av `vite.config.ts` bare når
+  dansk er slått på.
+- Dansk er av i produksjon til `VITE_ENABLE_DANISH=true` settes (alltid på i utvikling). Før det:
+  `npm run check:danish` må bestå (ingen `[DA-PLASSHOLDER: …]` igjen), og `npm run export:danish` lager
+  `oversettelse/dansk-tekster.csv` til språkvask.
+- Landet følger språket (`APP_COUNTRY` i `src/config.ts`): startutsnitt, terskler på Om-siden og land på
+  Utvikling. Hver bigård vurderes likevel etter sitt eget land (`apiaries.country`).
+- Utvikling: Norge per fylke (Kartverket), Danmark per region (Natural Earth, `src/lib/regionPolygons.ts`, laget
+  av `scripts/build-region-polygons.mjs`). «Hele landet» = ruter med midtpunkt i landet (samme landgrenser som
+  `save-apiary`).
+- E-post: innloggingsmalen (`supabase/templates/magic_link.html`) og emnet velger språk med
+  `{{ if eq .Data.lang "da" }}`; `signInWithOtp` sender `data.lang` for nye brukere. Påminnelser
+  (`reminderEmail(…, lang)`) bruker `user_metadata.lang`. Innspill-e-posten til oss er alltid norsk.
+- Ordlydstesten gjelder begge språk, også danske handlingsråd fra kilden («straks», «sæt ind», «overvej (at)
+  behandle», «hold øje med», «skadetærskel»).
+- «Vil du bidra?» skjules på dansk (`about.showSupport`) til det finnes en dansk løsning.
 
 ## Sider
 
@@ -308,7 +333,8 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
 **Fase 1 (bygg nå):** datamodell + RLS, auth, bigård, innmelding, `public_cell_status`, kartside, om/personvern.
 **Fase 2:** innmelding av høst- og vintertap med eget tapskart per sesong, påminnelser på e-post (Edge Function + cron) 3 uker etter behandling og hver 3. uke ut oktober,
 reinvasjonsflagg, min side med graf. Bygget på grenen `fase-2` (2026-12-03), ikke lansert ennå.
-**Senere (Danmark):** dansk språkfil, danske terskler og dansk domene. Forberedt, se «Språk og land».
+**Danmark:** dansk språkfil, danske terskler, regioner og e-post bygget 2026-12-06 (grenen `dansk`); lanseres
+etter språkvask og når plassholderne er løst. Eget dansk domene (og dansk delingsbilde) senere.
 **Fase 3:** API for journalsystemer (f.eks. Bihub) med API-nøkkel per bruker, anonymisert CSV-eksport for forskere
 (kun celle, måned, metode, verdi, og tap per celle og sesong). Driftsform tas med slik: rader med driftsform får
 fylke i stedet for rute, og fylket bare når det har minst 3 behandlingsfrie birøktere – ellers bare landsnivå. Eksporten kobler middtellinger i aug–okt

@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { ACCEPTED_CONSENT_VERSIONS, PRIVACY_POLICY_VERSION } from "./labels";
+import { DANISH_ENABLED, lang, reloadInLanguage } from "../i18n";
+import { parseLang, readStoredLang } from "../i18n/lang";
 
 const PENDING_CONSENT_KEY = "varroavarsel.pendingConsent";
 
@@ -49,6 +51,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const userId = session?.user.id;
+  const profileLang = parseLang(session?.user.user_metadata?.lang as string | undefined);
+
+  // Language on the profile (user_metadata.lang, also read by the login e-mail template):
+  // a choice made in this browser is copied to the profile; without one, the profile's language is used.
+  useEffect(() => {
+    if (!userId || !DANISH_ENABLED) return;
+    if (readStoredLang() === null && profileLang && profileLang !== lang) {
+      reloadInLanguage(profileLang);
+    } else if (profileLang !== lang) {
+      void supabase.auth.updateUser({ data: { lang } });
+    }
+  }, [userId, profileLang]);
 
   useEffect(() => {
     if (!userId) {

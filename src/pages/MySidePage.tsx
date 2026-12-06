@@ -6,6 +6,7 @@ import {
   apiaryReinvasion,
   areaStatus,
   monthSegments,
+  thresholdFor,
   treatmentDropLevel,
   type Count,
   type Treatment,
@@ -19,6 +20,7 @@ import MonthStrip from "../components/MonthStrip";
 import { cellHistory, completedMonths, currentSeasonYear, seasonMonths, type HistoryRow } from "../lib/history";
 import { t } from "../i18n";
 import { APP_COUNTRY } from "../config";
+import { colourValue } from "../lib/methods";
 
 type ApiaryRow = Pick<Apiary, "id" | "name" | "h3_cell" | "country">;
 type Data = {
@@ -31,8 +33,14 @@ type Data = {
   months: string[];
 };
 
-const CHART_METHODS: Exclude<CountMethod, "treatment_drop">[] = ["natural_drop", "alcohol_wash", "sugar_roll"];
-const LEVEL_COLORS = { low: STATUS_COLORS.green, medium: STATUS_COLORS.orange, high: STATUS_COLORS.red } as const;
+const CHART_METHODS: Exclude<CountMethod, "treatment_drop">[] = ["natural_drop", "alcohol_wash", "sugar_roll", "co2"];
+const LEVEL_COLORS: Record<string, string> = {
+  low: STATUS_COLORS.green,
+  medium: STATUS_COLORS.orange,
+  high: STATUS_COLORS.red,
+  highSummer: STATUS_COLORS.red,
+  noLimit: STATUS_COLORS.insufficient,
+};
 
 export default function MySidePage() {
   const today = todayIso();
@@ -42,12 +50,19 @@ export default function MySidePage() {
 
   useEffect(() => {
     (async () => {
-      // Thresholds first: the season months decide which history to fetch.
-      const th = await supabase.from("thresholds").select("country, method, month, green_below, red_above");
-      const season = seasonMonths((th.data ?? []) as Threshold[], APP_COUNTRY);
-      const year = currentSeasonYear(today, season);
-      const [a, c, tr, cells, hist] = await Promise.all([
+      // Thresholds and apiaries first: the season months (of the countries the apiaries stand in) decide
+      // which history to fetch.
+      const [th, a] = await Promise.all([
+        supabase.from("thresholds").select("country, method, month, green_below, red_above, week_from, week_to"),
         supabase.from("apiaries").select("id, name, h3_cell, country").order("created_at"),
+      ]);
+      const countries = new Set(((a.data ?? []) as ApiaryRow[]).map((x) => x.country));
+      if (!countries.size) countries.add(APP_COUNTRY);
+      const season = [...new Set([...countries].flatMap((ct) => seasonMonths((th.data ?? []) as Threshold[], ct)))].sort(
+        (x, y) => x - y,
+      );
+      const year = currentSeasonYear(today, season);
+      const [c, tr, cells, hist] = await Promise.all([
         supabase.from("mite_counts").select("id, apiary_id, counted_on, method, value").order("counted_on"),
         supabase.from("treatments").select("id, apiary_id, method, product, started_on, ended_on").order("started_on"),
         supabase.rpc("public_cell_status", { window_days: 28 }),
@@ -115,6 +130,7 @@ export default function MySidePage() {
     .map((x) => t.mySide.area.count(x.n, t.status.labels[x.s]));
   const treatmentLabel = (m: string) => t.treatments[m as keyof typeof t.treatments] ?? m;
   const drops = counts.filter((c) => c.method === "treatment_drop");
+  const dropText = t.mySide.treatmentDrop.byCountry[apiary.country];
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4">
@@ -192,12 +208,16 @@ export default function MySidePage() {
       ) : (
         <>
           {CHART_METHODS.map((method) => {
-            const pts = counts.filter((c) => c.method === method).map((c) => ({ date: c.counted_on, value: c.value }));
+            // CO2 is drawn as the adjusted value (what is compared with the limits).
+            const pts = counts
+              .filter((c) => c.method === method)
+              .map((c) => ({ date: c.counted_on, value: colourValue(method, c.value) }));
             if (pts.length === 0) return null;
+            const title = method === "co2" ? t.mySide.chart.adjustedTitle : t.mySide.chart.title;
             return (
               <CountChart
                 key={method}
-                title={t.mySide.chart.title(t.methods[method].label, t.methods[method].unit)}
+                title={title(t.methods[method].label, t.methods[method].unit)}
                 unit={t.methods[method].unit}
                 points={pts}
                 zones={monthSegments(data.thresholds, apiary.country, method, `${pts[0].date.slice(0, 4)}-01-01`, `${pts[pts.length - 1].date.slice(0, 4)}-12-31`)}
@@ -211,18 +231,21 @@ export default function MySidePage() {
           {drops.length > 0 && (
             <section className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
               <h2 className="font-semibold">{t.mySide.treatmentDrop.title}</h2>
-              <p className="mb-2 text-xs text-stone-600">{t.mySide.treatmentDrop.help}</p>
+              <p className="mb-2 text-xs text-stone-600">{dropText.help}</p>
               <ul className="space-y-1.5">
                 {drops.map((d) => {
-                  const level = treatmentDropLevel(d.value);
+                  const level = treatmentDropLevel(d.value, apiary.country, d.counted_on);
                   return (
                     <li key={d.id} className="flex items-start gap-2">
-                      <span className="mt-1 inline-block h-3 w-3 shrink-0 rounded-sm" style={{ background: LEVEL_COLORS[level] }} />
+                      <span
+                        className="mt-1 inline-block h-3 w-3 shrink-0 rounded-sm"
+                        style={{ background: LEVEL_COLORS[level ?? "noLimit"] }}
+                      />
                       <span>
                         <span className="font-medium">
                           {t.mySide.treatmentDrop.value(formatNumber(d.value), formatDate(d.counted_on))}
                         </span>{" "}
-                        {t.mySide.treatmentDrop.levels[level]}
+                        {level ? dropText.levels[level] : t.mySide.treatmentDrop.noInterpretation}
                       </span>
                     </li>
                   );
@@ -263,7 +286,19 @@ export default function MySidePage() {
                   <tr key={c.id} className="border-t border-stone-100">
                     <td className="py-1 pr-3">{formatDate(c.counted_on)}</td>
                     <td className="py-1 pr-3">{t.methods[c.method].label}</td>
-                    <td className="py-1">{`${formatNumber(c.value)} ${t.methods[c.method].unit}`}</td>
+                    <td className="py-1">
+                      {c.method === "co2"
+                        ? t.mySide.table.adjusted(
+                            `${formatNumber(c.value)} %`,
+                            `${formatNumber(colourValue(c.method, c.value))} %`,
+                          )
+                        : `${formatNumber(c.value)} ${t.methods[c.method].unit}`}
+                      {apiary.country === "DK" &&
+                        c.method !== "treatment_drop" &&
+                        !thresholdFor(data.thresholds, "DK", c.method, c.counted_on) && (
+                          <span className="block text-xs text-stone-500">{t.map.noThresholdDk}</span>
+                        )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

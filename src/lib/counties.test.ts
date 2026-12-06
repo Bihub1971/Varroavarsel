@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { latLngToCell } from "h3-js";
-import { COUNTY_CODES, countyFor } from "./counties";
+import { AREA_CODES, COUNTY_CODES, countryOfCell, countyFor, REGION_CODES } from "./counties";
 
 const at = (lat: number, lng: number) => countyFor(latLngToCell(lat, lng, 6));
 
@@ -24,8 +24,32 @@ describe("countyFor", () => {
     expect(at(59.31, 4.88)).toBe("11"); // Utsira, Rogaland
   });
 
-  it("returns null outside Norway", () => {
-    expect(at(55.68, 12.57)).toBeNull(); // Copenhagen
+  it("returns null outside Norway and Denmark", () => {
     expect(at(59.33, 18.07)).toBeNull(); // Stockholm
+    expect(at(53.55, 9.99)).toBeNull(); // Hamburg
+  });
+});
+
+describe("Danish regions", () => {
+  it("has the 5 regions", () => {
+    expect(REGION_CODES).toEqual(["DK-81", "DK-82", "DK-83", "DK-84", "DK-85"]);
+    expect(AREA_CODES).toEqual({ NO: COUNTY_CODES, DK: REGION_CODES });
+  });
+
+  it("places cells by their centre", () => {
+    expect(at(57.048, 9.919)).toBe("DK-81"); // Aalborg, Nordjylland
+    expect(at(56.157, 10.211)).toBe("DK-82"); // Aarhus, Midtjylland
+    expect(at(55.403, 10.402)).toBe("DK-83"); // Odense, Syddanmark
+    expect(at(55.68, 12.57)).toBe("DK-84"); // Copenhagen, Hovedstaden
+    expect(at(55.1, 14.9)).toBe("DK-84"); // Bornholm, Hovedstaden
+    expect(at(55.64, 12.08)).toBe("DK-85"); // Roskilde, Sjælland
+  });
+});
+
+describe("countryOfCell", () => {
+  it("uses the same country borders as save-apiary", () => {
+    expect(countryOfCell(latLngToCell(59.913, 10.739, 6))).toBe("NO");
+    expect(countryOfCell(latLngToCell(55.68, 12.57, 6))).toBe("DK");
+    expect(countryOfCell(latLngToCell(59.33, 18.07, 6))).toBeNull();
   });
 });

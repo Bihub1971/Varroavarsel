@@ -65,7 +65,7 @@ export default function AboutPage() {
   useEffect(() => {
     supabase
       .from("thresholds")
-      .select("country, method, month, green_below, red_above")
+      .select("country, method, month, green_below, red_above, week_from, week_to")
       .eq("country", APP_COUNTRY)
       .then(({ data }) => setThresholds((data ?? []) as Threshold[]));
   }, []);
@@ -90,7 +90,7 @@ export default function AboutPage() {
     ["behandlingsfri", t.about.treatmentFreeTitle],
     ["personvern", t.about.privacyTitle],
     ["kontakt", t.about.contactTitle],
-    ["bidra", t.about.supportTitle],
+    ...(t.about.showSupport ? ([["bidra", t.about.supportTitle]] as [string, string][]) : []),
   ];
   const mail = <a className="text-honey-700 underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
@@ -146,15 +146,22 @@ export default function AboutPage() {
                       {formatNumber(r.green_below)} {t.methods[r.method].unit}
                     </td>
                     <td className="py-1">
-                      {formatNumber(r.red_above)} {t.methods[r.method].unit}
+                      {r.green_below === r.red_above
+                        ? t.about.table.orMore(`${formatNumber(r.red_above)} ${t.methods[r.method].unit}`)
+                        : `${formatNumber(r.red_above)} ${t.methods[r.method].unit}`}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <p className="mt-1 text-xs text-stone-600">{t.about.tableNote}</p>
+            {rows.some((r) => r.green_below === r.red_above) && (
+              <p className="mt-1 text-xs text-stone-600">{t.about.noModerate}</p>
+            )}
           </div>
         )}
+        <p className="mt-3 text-sm">{t.about.countryDifference}</p>
+        <p className="mt-2 text-sm">{t.about.co2}</p>
       </section>
 
       <section id="farger">
@@ -230,14 +237,16 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section id="bidra">
-        <h2 className={H2}>{t.about.supportTitle}</h2>
-        <div className="space-y-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
-          {t.about.support.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-        </div>
-      </section>
+      {t.about.showSupport && (
+        <section id="bidra">
+          <h2 className={H2}>{t.about.supportTitle}</h2>
+          <div className="space-y-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+            {t.about.support.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+        </section>
+      )}
     </article>
   );
 }

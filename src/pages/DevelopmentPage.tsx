@@ -51,12 +51,16 @@ export default function DevelopmentPage() {
   }, [year]);
 
   const monthList = useMemo(() => (months && year ? completedMonths(year, months, today) : []), [months, year, today]);
-  const national = useMemo(() => (rows ? monthShares(rows, monthList) : []), [rows, monthList]);
+  // The whole country: cells whose centre lies in the country of the site (needs the polygons too).
+  const national = useMemo(
+    () => (rows && counties ? monthShares(rows, monthList, (c) => counties.countryOfCell(c) === APP_COUNTRY) : []),
+    [rows, monthList, counties],
+  );
 
   // Counties sorted by name; default: the one with the most coloured cell-months.
   const countyOptions = useMemo(() => {
     if (!counties) return [];
-    return counties.COUNTY_CODES.map((code) => ({ code, name: t.counties[code] ?? code })).sort((a, b) =>
+    return counties.AREA_CODES[APP_COUNTRY].map((code) => ({ code, name: t.counties[code] ?? code })).sort((a, b) =>
       a.name.localeCompare(b.name, t.meta.locale),
     );
   }, [counties]);
@@ -65,7 +69,7 @@ export default function DevelopmentPage() {
     const n = new Map<string, number>();
     for (const r of rows) {
       const c = counties.countyFor(r.h3_cell);
-      if (c) n.set(c, (n.get(c) ?? 0) + 1);
+      if (c && counties.AREA_CODES[APP_COUNTRY].includes(c)) n.set(c, (n.get(c) ?? 0) + 1);
     }
     const best = [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     setCounty(best ?? countyOptions[0]?.code ?? "");
@@ -109,7 +113,7 @@ export default function DevelopmentPage() {
         <>
           <section>
             <h2 className="mb-2 font-semibold">{t.development.national}</h2>
-            <ShareChart data={national} place={t.development.national} />
+            {counties ? <ShareChart data={national} place={t.development.national} /> : <p className="text-stone-500">{t.common.loading}</p>}
           </section>
 
           <section>

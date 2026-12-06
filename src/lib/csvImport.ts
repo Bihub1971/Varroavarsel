@@ -25,6 +25,7 @@ export const METHOD_CODES: Record<string, CountMethod> = {
   naturlig_nedfall: "natural_drop",
   alkoholvask: "alcohol_wash",
   melisrulling: "sugar_roll",
+  co2: "co2", // varroa tester with CO2; doubled before colouring (src/lib/methods.ts)
   nedfall_etter_behandling: "treatment_drop",
 };
 
@@ -186,7 +187,7 @@ function validateRow(line: number, raw: Record<Column, string>, today: string): 
     row.bees = num("antall_bier");
     row.percent = num("prosent");
     row.days = num("nedfall_dager");
-    if (row.method === "alcohol_wash" || row.method === "sugar_roll") {
+    if (row.method === "alcohol_wash" || row.method === "sugar_roll" || row.method === "co2") {
       if (row.percent !== undefined && row.percent > 100) err("prosent", "percent_range");
       if (row.bees !== undefined && (row.bees <= 0 || !Number.isInteger(row.bees))) err("antall_bier", "bees_invalid");
       if (row.percent === undefined) {
@@ -311,7 +312,8 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export function mergeValue(method: CountMethod, rows: ParsedRow[]): number {
   switch (method) {
     case "alcohol_wash":
-    case "sugar_roll": {
+    case "sugar_roll":
+    case "co2": {
       // Pooled when every row has mites and bees; otherwise the mean of the per-row percentages.
       if (rows.every((r) => r.mites !== undefined && r.bees !== undefined)) {
         return round2((100 * sum(rows.map((r) => r.mites!))) / sum(rows.map((r) => r.bees!)));
@@ -447,6 +449,7 @@ export function payload(plan: ImportPlan) {
 
 export const TEMPLATE_ROWS = [
   ["Heimen", "15.08.2026", "alkoholvask", "Kube 1", "6", "300", "", "", "", "", "", ""],
+  ["Heimen", "15.08.2026", "co2", "Kube 3", "2", "300", "", "", "", "", "", ""],
   ["Heimen", "22.08.2026", "naturlig_nedfall", "Kube 2", "12", "", "", "3", "maursyre", "MAQS", "01.08.2026", "08.08.2026"],
 ];
 

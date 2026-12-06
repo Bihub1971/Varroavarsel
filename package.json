@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run src supabase/functions",
     "test:db": "vitest run tests",
-    "test:prod": "vitest run --config vitest.prod.config.ts"
+    "test:prod": "vitest run --config vitest.prod.config.ts",
+    "check:danish": "DANISH_LAUNCH=1 vitest run src/i18n/placeholders.test.ts",
+    "export:danish": "node scripts/export-danish-texts.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

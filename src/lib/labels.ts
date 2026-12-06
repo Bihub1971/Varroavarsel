@@ -1,12 +1,18 @@
 import { t } from "../i18n";
 import type { CellStatus, CountMethod, Threshold } from "./types";
 
-export const PRIVACY_POLICY_VERSION = "2026-12-05";
+export const PRIVACY_POLICY_VERSION = "2026-12-06";
 /**
  * Versions whose consent still holds. A newer version that only adds information (announced with a short
  * notice after login, see PolicyNotice) is appended here instead of asking everyone to consent again.
  */
-export const ACCEPTED_CONSENT_VERSIONS = ["2026-12-03.2", "2026-12-04", "2026-12-04.2", PRIVACY_POLICY_VERSION];
+export const ACCEPTED_CONSENT_VERSIONS = [
+  "2026-12-03.2",
+  "2026-12-04",
+  "2026-12-04.2",
+  "2026-12-05",
+  PRIVACY_POLICY_VERSION,
+];
 
 // Checked for colour vision deficiency (dataviz validator: all pairs ΔE >= 10.7 deutan/protan,
 // lightness band and chroma pass). Status is always also given in text (legend, popups).
@@ -22,10 +28,14 @@ export const COUNT_METHOD_INPUT: Record<CountMethod, { max?: number; step: strin
   natural_drop: { step: "0.1" },
   alcohol_wash: { max: 100, step: "0.1" },
   sugar_roll: { max: 100, step: "0.1" },
+  co2: { max: 100, step: "0.1" },
   treatment_drop: { step: "1" },
 };
 
-/** Groups consecutive months with identical limits, e.g. "juni–juli: under 2 / over 5". */
+/**
+ * Groups consecutive months with identical limits, e.g. "juni–juli: under 2 / over 5". Thresholds limited to
+ * ISO weeks are shown once per week range ("uke 24–26"), even when the weeks span two months.
+ */
 export function summarizeThresholds(rows: Threshold[]) {
   const byMethod = new Map<string, Threshold[]>();
   for (const r of rows) {
@@ -34,18 +44,30 @@ export function summarizeThresholds(rows: Threshold[]) {
     byMethod.set(r.method, list);
   }
   const monthName = (m: number) => t.months[m - 1];
-  const out: { method: Threshold["method"]; months: string; green_below: number; red_above: number }[] = [];
-  for (const [method, list] of byMethod) {
-    list.sort((a, b) => a.month - b.month);
+  type Row = { method: Threshold["method"]; months: string; green_below: number; red_above: number };
+  const out: Row[] = [];
+  const row = (method: string, months: string, r: Threshold): Row => ({
+    method: method as Threshold["method"],
+    months,
+    green_below: Number(r.green_below),
+    red_above: Number(r.red_above),
+  });
+  for (const [method, all] of byMethod) {
+    const seenWeeks = new Set<string>();
+    for (const r of all.filter((x) => x.week_from != null).sort((a, b) => a.month - b.month)) {
+      const key = `${r.week_from}-${r.week_to}-${Number(r.green_below)}-${Number(r.red_above)}`;
+      if (seenWeeks.has(key)) continue;
+      seenWeeks.add(key);
+      out.push(row(method, t.about.table.weeks(r.week_from!, r.week_to!), r));
+    }
+    const list = all.filter((x) => x.week_from == null).sort((a, b) => a.month - b.month);
+    if (!list.length) continue;
     let start = list[0];
     let prev = list[0];
     const flush = (end: Threshold) =>
-      out.push({
-        method: method as Threshold["method"],
-        months: start.month === end.month ? monthName(start.month) : `${monthName(start.month)}–${monthName(end.month)}`,
-        green_below: Number(start.green_below),
-        red_above: Number(start.red_above),
-      });
+      out.push(
+        row(method, start.month === end.month ? monthName(start.month) : `${monthName(start.month)}–${monthName(end.month)}`, start),
+      );
     for (const r of list.slice(1)) {
       const same =
         r.month === prev.month + 1 &&

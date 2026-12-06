@@ -26,3 +26,17 @@ describe("summarizeThresholds", () => {
     expect(summarizeThresholds(rows).map((r) => r.months)).toEqual(["mai", "juli"]);
   });
 });
+
+describe("summarizeThresholds, Danish", () => {
+  it("shows a week range once, and equal limits as they are", () => {
+    const dk = [
+      { country: "DK", method: "natural_drop", month: 6, green_below: 2, red_above: 8, week_from: 24, week_to: 26 },
+      { country: "DK", method: "natural_drop", month: 7, green_below: 2, red_above: 8, week_from: 24, week_to: 26 },
+      ...[5, 6, 7, 8, 9, 10].map((m) => ({ country: "DK", method: "sugar_roll", month: m, green_below: 3, red_above: 3 })),
+    ] as Parameters<typeof summarizeThresholds>[0];
+    expect(summarizeThresholds(dk)).toEqual([
+      { method: "natural_drop", months: "uke 24–26", green_below: 2, red_above: 8 },
+      { method: "sugar_roll", months: "mai–oktober", green_below: 3, red_above: 3 },
+    ]);
+  });
+});

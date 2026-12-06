@@ -24,7 +24,7 @@ export type Apiary = {
 
 export type ApiaryManagement = "treated" | "treatment_free";
 
-export type CountMethod = "natural_drop" | "alcohol_wash" | "sugar_roll" | "treatment_drop";
+export type CountMethod = "natural_drop" | "alcohol_wash" | "sugar_roll" | "co2" | "treatment_drop";
 
 export type TreatmentMethod =
   | "formic"
@@ -42,6 +42,9 @@ export type Threshold = {
   month: number;
   green_below: number;
   red_above: number;
+  /** Optional ISO week range within the month (Denmark: natural drop only in weeks 24-26). */
+  week_from?: number | null;
+  week_to?: number | null;
 };
 
 export type LossSign =

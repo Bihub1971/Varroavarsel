@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { rememberPendingConsent, useAuth } from "../lib/auth";
 import { FIELD, PRIMARY, SECONDARY } from "../components/FormStep";
 import { cleanCode, OTP_LENGTH } from "../lib/otp";
-import { t } from "../i18n";
+import { lang, t } from "../i18n";
 
 
 type SendState = "idle" | "sending" | "sent" | "error";
@@ -29,7 +29,8 @@ export default function LoginPage() {
   const sendEmail = () =>
     supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}${from}` },
+      // lang is stored on a new user's profile, so their first e-mail is in their language.
+      options: { emailRedirectTo: `${window.location.origin}${from}`, data: { lang } },
     });
 
   async function submit(e: FormEvent) {

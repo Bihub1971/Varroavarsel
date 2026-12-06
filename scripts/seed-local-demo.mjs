@@ -4,6 +4,7 @@
 // traffic lights and a reinvasion flag. Monthly natural-drop counts June–October in Agder and Vestfold
 // feed the timeline and the Utvikling page (only counts up to the demo date are inserted). Sparse areas in
 // Finnmark and Innlandet show the adaptive cell sizes (~16 and ~45 km) and the opt-in for sparse areas.
+// Odense, Aarhus and Copenhagen show the Danish thresholds, CO2 and the Danish treatment drop interpretation.
 //
 //   node scripts/seed-local-demo.mjs            seed (replaces earlier demo data)
 //   node scripts/seed-local-demo.mjs --date 2026-12-04   whole season complete (timeline May–October)
@@ -230,6 +231,49 @@ for (const [area, owner, name, cell, value, optedIn] of sparse) {
   for (const c of [cell, cellToParent(cell, 5), cellToParent(cell, 4)]) sparseCells[c] = area;
 }
 
+// Denmark (Danish thresholds, CO2, treatment drop). Three beekeepers per 6 km cell, so the cells show without
+// pooling. Expected in the timeline (season 2026):
+//   odense:     June (natural drop, week 25, median 2.5) orange; natural drop in week 30 gives no colour;
+//               August (sugar roll, median 3.0 %) red; September (CO2 1.3 % -> 2.6 %) green
+//   aarhus:     natural drop in August only (no Danish threshold) -> grey
+//   kobenhavn:  October (CO2 1.5 % -> 3.0 %) red; demo1's "Valby" also has treatment drop (summer 1200, December 180)
+const dkPlaces = { odense: [55.396, 10.388], aarhus: [56.157, 10.211], kobenhavn: [55.665, 12.515] };
+const dkApiaries = [
+  // [place, owner, name, counts [date, method, value][]]
+  ["odense", 1, "Odense 1", [["2026-06-17", "natural_drop", 1.5], ["2026-07-22", "natural_drop", 9], ["2026-08-12", "sugar_roll", 2.0], ["2026-09-10", "co2", 1.2]]],
+  ["odense", 2, "Odense 2", [["2026-06-17", "natural_drop", 2.5], ["2026-08-12", "sugar_roll", 3.0], ["2026-09-10", "co2", 1.3]]],
+  ["odense", 3, "Odense 3", [["2026-06-18", "natural_drop", 3.0], ["2026-08-13", "sugar_roll", 3.5], ["2026-09-11", "co2", 1.4]]],
+  ["aarhus", 2, "Aarhus 1", [["2026-08-20", "natural_drop", 4]]],
+  ["aarhus", 4, "Aarhus 2", [["2026-08-20", "natural_drop", 5]]],
+  ["aarhus", 5, "Aarhus 3", [["2026-08-21", "natural_drop", 6]]],
+  ["kobenhavn", 1, "Valby", [["2026-07-25", "treatment_drop", 1200], ["2026-10-10", "co2", 1.5], ["2026-12-02", "treatment_drop", 180]]],
+  ["kobenhavn", 4, "Frederiksberg", [["2026-10-10", "co2", 1.6]]],
+  ["kobenhavn", 5, "Vanløse", [["2026-10-11", "co2", 1.5]]],
+];
+const dkCells = {};
+for (const [place, owner, name, counts] of dkApiaries) {
+  const cell = latLngToCell(...dkPlaces[place], 6);
+  const [lat, lng] = cellToLatLng(cell);
+  dkCells[cell] = place;
+  const { rows } = await db.query(
+    `insert into public.apiaries (owner_id, name, lat, lng, h3_cell, country, colony_count)
+     values ($1, $2, $3, $4, $5, 'DK', 4) returning id`,
+    [U(owner), name, lat, lng, cell],
+  );
+  if (name === "Valby") {
+    await db.query("insert into public.treatments (apiary_id, method, started_on, ended_on) values ($1, 'formic', '2026-07-10', '2026-07-24')", [rows[0].id]);
+  }
+  for (const [date, method, value] of counts) {
+    if (date > DEMO_DATE) continue;
+    await db.query("insert into public.mite_counts (apiary_id, counted_on, method, value) values ($1, $2, $3, $4)", [
+      rows[0].id,
+      date,
+      method,
+      value,
+    ]);
+  }
+}
+
 await setDevClockAllowed(true);
 await db.query("insert into private.dev_clock (today) values ($1)", [DEMO_DATE]);
 
@@ -271,4 +315,9 @@ for (const r of status) {
   console.log(`  ${where} (${size}): ${r.status}, ${r.reporters}${r.reinvasion_flag ? ", reinvasion ⚠" : ""}`);
 }
 console.log("  not shown (too few, no consent) -> grey, e.g. varanger");
+const { rows: dkHist } = await db.query(
+  "select to_char(month, 'YYYY-MM') as month, h3_cell, status from public.public_cell_status_history(2026) where h3_cell = any($1) order by 1, 2",
+  [Object.keys(dkCells)],
+);
+console.log(`Denmark (timeline): ${dkHist.map((r) => `${dkCells[r.h3_cell]} ${r.month} ${r.status}`).join(", ") || "none"}`);
 await db.end();

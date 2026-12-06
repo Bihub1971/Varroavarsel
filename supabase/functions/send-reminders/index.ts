@@ -11,7 +11,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { type DueReminder, reminderEmail, type ReminderEmail } from "../_shared/reminderEmail.ts";
+import { type DueReminder, reminderEmail, type ReminderEmail, reminderLang } from "../_shared/reminderEmail.ts";
 
 type Row = DueReminder & { user_id: string; unsubscribe_token: string };
 
@@ -91,13 +91,14 @@ Deno.serve(async (req) => {
   const preview: { subject: string; apiaries: number }[] = [];
 
   for (const [userId, rows] of byUser) {
-    const e = reminderEmail(siteUrl, rows[0].unsubscribe_token, rows);
-    if (transport === "dry-run") {
-      preview.push({ subject: e.subject, apiaries: rows.length });
-      continue;
-    }
     try {
+      // The user's language (user_metadata.lang, set by the site) decides the language of the e-mail.
       const { data: u } = await admin.auth.admin.getUserById(userId);
+      const e = reminderEmail(siteUrl, rows[0].unsubscribe_token, rows, reminderLang(u?.user?.user_metadata?.lang));
+      if (transport === "dry-run") {
+        preview.push({ subject: e.subject, apiaries: rows.length });
+        continue;
+      }
       const to = u?.user?.email;
       if (!to) throw new Error("no_email");
       await (transport === "brevo" ? sendBrevo(to, e) : sendMailpit(to, e));

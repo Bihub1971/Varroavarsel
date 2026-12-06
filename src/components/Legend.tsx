@@ -36,6 +36,7 @@ export default function Legend({ compactHint, mode = "mites", monthView = false 
             ))}
           </ul>
           {mode === "mites" && <p className="mt-2 text-xs">{t.legend.reinvasionLine}</p>}
+          {mode === "mites" && <p className="mt-2 text-xs text-stone-700">{t.legend.co2}</p>}
           {mode === "mites" && (
             <p className="mt-2 text-xs text-stone-700">
               {t.treatmentFree.basis}{" "}

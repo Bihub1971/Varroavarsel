@@ -1,8 +1,11 @@
-// Country the site serves. Decides the initial map view and which thresholds the About page shows.
-// The database already stores country per apiary (NO/DK) and per threshold.
+// Country the site shows, from the language (Danish -> Denmark, Norwegian -> Norway). Decides the initial
+// map view, the thresholds on the About page and the country on Utvikling. Each apiary is still judged by
+// the thresholds of the country it stands in (apiaries.country, set by save-apiary).
+import { lang } from "./i18n";
+
 export type Country = "NO" | "DK";
 
-export const APP_COUNTRY: Country = "NO";
+export const APP_COUNTRY: Country = lang === "da" ? "DK" : "NO";
 
 export const COUNTRY_BOUNDS: Record<Country, [[number, number], [number, number]]> = {
   NO: [

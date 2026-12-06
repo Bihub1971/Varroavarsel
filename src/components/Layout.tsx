@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import PolicyNotice from "./PolicyNotice";
+import LanguageSwitch from "./LanguageSwitch";
 import { useAuth } from "../lib/auth";
 import { t } from "../i18n";
 
@@ -47,10 +48,13 @@ export default function Layout() {
   return (
     <div className="flex h-full flex-col">
       <header ref={header} className="relative z-30 border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
+        <div className="mx-auto flex max-w-6xl items-center px-4 py-2">
           <NavLink to="/" className="flex shrink-0 items-center gap-2 text-lg font-bold text-honey-700" onClick={close}>
             <span aria-hidden>🐝</span> {t.common.appName}
           </NavLink>
+          <div className="ml-auto mr-2 lg:order-last lg:ml-3 lg:mr-0">
+            <LanguageSwitch />
+          </div>
           <button
             className="flex items-center gap-2 rounded border border-stone-300 px-3 py-1.5 text-sm font-medium text-stone-700 lg:hidden"
             aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
@@ -63,7 +67,7 @@ export default function Layout() {
           </button>
           <nav
             id="main-nav"
-            className={`${open ? "block" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-stone-200 bg-white p-2 shadow-lg lg:static lg:flex lg:max-h-none lg:items-center lg:gap-0.5 lg:overflow-visible lg:border-0 lg:p-0 lg:shadow-none`}
+            className={`${open ? "block" : "hidden"} lg:ml-auto absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-stone-200 bg-white p-2 shadow-lg lg:static lg:flex lg:max-h-none lg:items-center lg:gap-0.5 lg:overflow-visible lg:border-0 lg:p-0 lg:shadow-none`}
           >
             {links.map(([to, label]) => (
               <NavLink key={to} to={to} end={to === "/"} className={linkClass} onClick={close}>
@@ -89,7 +93,7 @@ export default function Layout() {
       <PolicyNotice />
       <main className="flex-1 overflow-auto">
         <Outlet />
-        {!NO_FOOTER.includes(location.pathname) && (
+        {t.about.showSupport && !NO_FOOTER.includes(location.pathname) && (
           <footer className="mx-auto max-w-2xl px-4 pb-6 pt-2 text-center text-sm sm:px-6">
             <Link to="/om#bidra" className="text-stone-500 underline hover:text-honey-700">
               {t.footer.support}

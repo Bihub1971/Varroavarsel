@@ -303,16 +303,18 @@ describe("duplicates", () => {
 });
 
 describe("template", () => {
-  it("has a BOM, the columns and two example rows that import without errors", () => {
+  it("has a BOM, the columns and three example rows (one CO2) that import without errors", () => {
     const csv = templateCsv();
     expect(csv.startsWith("﻿" + HEADER + "\r\n")).toBe(true);
     const rows = read(csv);
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     expect(rows.flatMap((r) => r.errors)).toEqual([]);
     const plan = buildPlan(rows, choice([["Heimen", A]]));
     expect(payload(plan)).toEqual({
       counts: [
         { apiary_id: A, counted_on: "2026-08-15", method: "alcohol_wash", value: 2, colonies_counted: 1 },
+        // CO2 is stored as measured (2 of 300 bees); it is doubled only when compared with the limits.
+        { apiary_id: A, counted_on: "2026-08-15", method: "co2", value: 0.67, colonies_counted: 1 },
         { apiary_id: A, counted_on: "2026-08-22", method: "natural_drop", value: 4, colonies_counted: 1 },
       ],
       treatments: [{ apiary_id: A, method: "formic", product: "MAQS", started_on: "2026-08-01", ended_on: "2026-08-08" }],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reminderEmail } from "./reminderEmail.ts";
+import { reminderEmail, reminderLang } from "./reminderEmail.ts";
 
 const item = { apiary_id: "a1", apiary_name: "Lund", treatment_ended: "2026-08-20", due_on: "2026-09-10" };
 
@@ -40,5 +40,29 @@ describe("reminderEmail", () => {
     const e = reminderEmail("https://x.test", "t", [{ ...item, apiary_name: "<b>Ond</b>" }]);
     expect(e.html).not.toContain("<b>Ond</b>");
     expect(e.html).toContain("&#60;b&#62;Ond");
+  });
+});
+
+describe("reminderEmail in Danish", () => {
+  const item = { apiary_id: "a1", apiary_name: "Lund", treatment_ended: "2026-08-20", due_on: "2026-09-10" };
+  it("is Danish when the user's language is Danish", () => {
+    const e = reminderEmail("https://varroavarsel.org", "tok", [item], "da");
+    expect(e.subject).toBe("Tid til en ny varroatælling: Lund");
+    expect(e.text).toContain("Hej!");
+    expect(e.text).toContain("behandlingen blev afsluttet 20. august (for 3 uger siden).");
+    expect(e.html).toContain('<html lang="da">');
+    expect(e.html).toContain("Frameld mig");
+    expect(e.unsubscribeUrl).toBe("https://varroavarsel.org/avmeld?token=tok");
+  });
+
+  it("monthly reminders in Danish name the month in Danish", () => {
+    const e = reminderEmail("https://x.test", "t", [{ apiary_id: "a3", apiary_name: "Li", kind: "monthly", treatment_ended: null, due_on: "2026-05-01" }], "da");
+    expect(e.text).toContain("Li: månedens tælling (maj).");
+  });
+
+  it("reminderLang: Danish only for da, otherwise Norwegian", () => {
+    expect([reminderLang("da"), reminderLang("da-DK"), reminderLang("nb"), reminderLang(undefined), reminderLang(3)]).toEqual([
+      "da", "da", "nb", "nb", "nb",
+    ]);
   });
 });

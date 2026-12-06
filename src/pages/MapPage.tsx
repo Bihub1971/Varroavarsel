@@ -22,7 +22,8 @@ import {
 } from "../lib/history";
 import TimeSlider from "../components/TimeSlider";
 import { nextPublication, publishedPeriods, type SeasonPeriod } from "../lib/seasons";
-import type { CellStatus, PublicCell, PublicLossCell } from "../lib/types";
+import type { CellStatus, PublicCell, PublicLossCell, Threshold } from "../lib/types";
+import { hasThresholdBetween } from "../lib/mySide";
 import Legend from "../components/Legend";
 import { t } from "../i18n";
 import { APP_COUNTRY, COUNTRY_BOUNDS } from "../config";
@@ -129,7 +130,8 @@ function gridFeatures(map: MlMap, known: Set<string>): FC {
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const para = (text: string, style = "font-size:13px") => `<p style="margin:6px 0 0;${style}">${esc(text)}</p>`;
 
-type Timeline = { position: Position; history: HistoryRow[] | null; months: string[] };
+/** noThreshold: Denmark only, the selected period has no Danish threshold (so it can have no colour). */
+type Timeline = { position: Position; history: HistoryRow[] | null; months: string[]; noThreshold?: boolean };
 
 /** name="value" for HTML strings; value must already be escaped. */
 const htmlAttr = (name: string, value: string) => `${name}="${value}"`;
@@ -176,6 +178,7 @@ function popupHtml(mode: MapMode, cell: AnyCell | undefined, timeline: Timeline,
   const description =
     status === "insufficient" && timeline.position !== NOW ? t.timeline.insufficientMonth : t.status.descriptions[status];
   html += para(description, "font-size:13px;color:#57534e");
+  if (!cell && timeline.noThreshold) html += para(t.map.noThresholdDk, "font-size:12px;color:#57534e");
   if (cell) {
     const c = cell as PublicCell;
     if (isLargerArea(c.h3_cell)) html += para(t.map.largerArea, "font-size:12px;color:#57534e");
@@ -199,6 +202,7 @@ export default function MapPage() {
   modeRef.current = mode;
   // Timeline (mites only): completed months of the season + "now".
   const [months, setMonths] = useState<number[] | null>(null);
+  const [thresholds, setThresholds] = useState<Threshold[]>([]);
   const [year, setYear] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryRow[] | null>(null);
   const [position, setPosition] = useState<Position>(NOW);
@@ -349,9 +353,10 @@ export default function MapPage() {
   useEffect(() => {
     supabase
       .from("thresholds")
-      .select("country, month")
+      .select("country, method, month, green_below, red_above, week_from, week_to")
       .eq("country", APP_COUNTRY)
       .then(({ data }) => {
+        setThresholds((data ?? []) as Threshold[]);
         const m = seasonMonths(data ?? [], APP_COUNTRY);
         setMonths(m);
         setYear(currentSeasonYear(today, m));
@@ -380,7 +385,16 @@ export default function MapPage() {
       cancelled = true;
     };
   }, [year]);
-  timelineRef.current = { position, history, months: monthList };
+  // Denmark: say so when the selected period has no Danish threshold at all (it can then have no colour).
+  const noThreshold = useMemo(() => {
+    if (APP_COUNTRY !== "DK" || !thresholds.length || mode.kind !== "mites") return false;
+    const [from, to] =
+      position === NOW
+        ? [new Date(Date.parse(`${today}T12:00:00Z`) - 27 * 864e5).toISOString().slice(0, 10), today]
+        : [position, new Date(Date.UTC(Number(position.slice(0, 4)), Number(position.slice(5, 7)), 0)).toISOString().slice(0, 10)];
+    return !hasThresholdBetween(thresholds, "DK", from, to);
+  }, [thresholds, position, today, mode.kind]);
+  timelineRef.current = { position, history, months: monthList, noThreshold };
 
   // Playback: one month every 1.5 s, stops at "now".
   useEffect(() => {
@@ -509,6 +523,7 @@ export default function MapPage() {
             onYear={setYear}
           />
         )}
+        {noThreshold && <p className="mt-1 text-xs text-stone-600">{t.map.noThresholdDk}</p>}
       </div>
       {/* Between the layer selector and the attribution; the legend scrolls inside if it is too tall. */}
       <div
