@@ -442,8 +442,10 @@ export const nb = {
   apiaries: {
     title: "Mine bigårder",
     intro:
-      "Posisjonen er bare synlig for deg. På det offentlige kartet inngår bigården kun i en rute på ca. 6 km, og bare " +
-      "når minst 3 birøktere har meldt inn i samme rute.",
+      "Posisjonen er bare synlig for deg. På det offentlige kartet inngår bigården i én rute: på ca. 6 km når minst 3 " +
+      "birøktere har meldt inn der, ellers i et større område på ca. 16 eller 45 km. Der det er få innmeldere, kan " +
+      "du for hver bigård velge å vise middtrykket i området på ca. 45 km selv om færre enn 3 har meldt inn (av som " +
+      "standard).",
     loadError: "Kunne ikke hente bigårdene dine.",
     none: "Du har ingen bigårder ennå.",
     importLink: "Importer tellinger fra CSV",
@@ -783,8 +785,10 @@ export const nb = {
     table: {
       method: "Metode",
       months: "Måneder",
-      greenBelow: "Grønn under",
-      redAbove: "Rød over",
+      greenBelow: "Grønn",
+      redAbove: "Rød",
+      below: (value: string) => `under ${value}`,
+      above: (value: string) => `over ${value}`,
       weeks: (from: number, to: number) => `uke ${from}–${to}`,
       orMore: (value: string) => `${value} eller mer`,
     },
@@ -793,7 +797,8 @@ export const nb = {
     countryDifference:
       "Bigårder i Danmark vurderes etter danske grenser fra Danmarks Biavlerforening. For prosentmetodene er " +
       "3 % eller mer høyt i Danmark, uten oransje sone, mens nøyaktig 3,0 % er moderat i Norge. Naturlig nedfall " +
-      "gir farge i Danmark bare i uke 24–26.",
+      "gir farge i Norge i juni–oktober (med egne grenser for juni–juli og for august–oktober), i Danmark bare i " +
+      "uke 24–26.",
     co2:
       "CO₂-tellinger (varroatester) dobles før fargelegging, fordi CO₂ bare løsner omtrent halvparten av middene " +
       "(Danmarks Biavlerforening). Den målte verdien lagres uendret og vises på Min side sammen med den justerte.",
@@ -889,7 +894,8 @@ export const nb = {
     rightsTitle: "Dine rettigheter",
     rights:
       "Du kan når som helst slette kontoen din og alle data selv, rett nedenfor. Du kan også be om innsyn " +
-      "eller retting ved å kontakte oss.",
+      "eller retting ved å kontakte oss. Du kan klage til Datatilsynet i Norge (datatilsynet.no). Bor du i " +
+      "Danmark, kan du klage til Datatilsynet i Danmark (datatilsynet.dk).",
     controllerTitle: "Behandlingsansvarlig og kontakt",
     reportTitle: "Meld fra om feil eller personvern",
     reportText:

@@ -438,8 +438,10 @@ export const da: Messages = {
   apiaries: {
     title: "Mine bigårde",
     intro:
-      "Placeringen er kun synlig for dig. På det offentlige kort indgår bigården kun i et felt på ca. 6 km, og kun " +
-      "når mindst 3 biavlere har indberettet i samme felt.",
+      "Placeringen er kun synlig for dig. På det offentlige kort indgår bigården i ét felt: på ca. 6 km, når mindst 3 " +
+      "biavlere har indberettet der, ellers i et større område på ca. 16 eller 45 km. Hvor der er få indberettere, " +
+      "kan du for hver bigård vælge at vise midetrykket i området på ca. 45 km, selv om færre end 3 har indberettet " +
+      "(fra som standard).",
     loadError: "Dine bigårde kunne ikke hentes.",
     none: "Du har ingen bigårde endnu.",
     importLink: "Importér tællinger fra CSV",
@@ -785,8 +787,10 @@ export const da: Messages = {
     table: {
       method: "Metode",
       months: "Periode",
-      greenBelow: "Grøn under",
-      redAbove: "Rød over",
+      greenBelow: "Grøn",
+      redAbove: "Rød",
+      below: (value: string) => `under ${value}`,
+      above: (value: string) => `over ${value}`,
       weeks: (from: number, to: number) => `uge ${from}–${to}`,
       orMore: (value: string) => `${value} eller mere`,
     },
@@ -798,8 +802,8 @@ export const da: Messages = {
     noModerate: "Hvor den grønne og den røde grænse er ens, findes der ingen orange (moderat) zone.",
     countryDifference:
       "Bigårde i Norge vurderes efter norske grænser. For procentmetoderne er præcis 3,0 % moderat i Norge, og " +
-      "først over 3 % er højt, mens 3 % eller mere er højt i Danmark. Naturligt nedfald giver farve i Norge i hele " +
-      "juni–oktober, i Danmark kun i uge 24–26.",
+      "først over 3 % er højt, mens 3 % eller mere er højt i Danmark. Naturligt nedfald giver farve i Norge i " +
+      "juni–oktober (med egne grænser for juni–juli og for august–oktober), i Danmark kun i uge 24–26.",
     co2:
       "CO₂-tællinger (varroatester) fordobles før farvelægningen, fordi CO₂ kun løsner omtrent halvdelen af miderne " +
       "(Danmarks Biavlerforening). Den målte værdi gemmes uændret og vises på Min side sammen med den justerede.",
@@ -899,8 +903,8 @@ export const da: Messages = {
     rightsTitle: "Dine rettigheder",
     rights:
       "Du kan til enhver tid selv slette din konto og alle data, lige herunder. Du kan også bede om indsigt eller " +
-      "rettelse ved at kontakte os. Du kan klage til en tilsynsmyndighed: [DA-PLASSHOLDER: klageinstans for danske " +
-      "brugere – Datatilsynet i Danmark eller Datatilsynet i Norge, afklares].",
+      "rettelse ved at kontakte os. Du kan klage til Datatilsynet i Danmark (datatilsynet.dk). Bor du i Norge, kan du " +
+      "klage til Datatilsynet i Norge (datatilsynet.no).",
     controllerTitle: "Dataansvarlig og kontakt",
     reportTitle: "Meld fejl eller spørgsmål om privatliv",
     reportText: "Alle kan melde fejl eller spørgsmål om privatliv, også uden at logge ind. Send en e-mail til ",

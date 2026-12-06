@@ -143,12 +143,12 @@ export default function AboutPage() {
                     <td className="py-1 pr-3">{t.methods[r.method].label}</td>
                     <td className="py-1 pr-3">{r.months}</td>
                     <td className="py-1 pr-3">
-                      {formatNumber(r.green_below)} {t.methods[r.method].unit}
+                      {t.about.table.below(`${formatNumber(r.green_below)} ${t.methods[r.method].unit}`)}
                     </td>
                     <td className="py-1">
                       {r.green_below === r.red_above
                         ? t.about.table.orMore(`${formatNumber(r.red_above)} ${t.methods[r.method].unit}`)
-                        : `${formatNumber(r.red_above)} ${t.methods[r.method].unit}`}
+                        : t.about.table.above(`${formatNumber(r.red_above)} ${t.methods[r.method].unit}`)}
                     </td>
                   </tr>
                 ))}

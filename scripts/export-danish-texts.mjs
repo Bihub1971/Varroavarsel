@@ -22,9 +22,19 @@ const { reminderEmail } = await load("/supabase/functions/_shared/reminderEmail.
 await vite.close();
 
 const MARK = /\[DA-PLASSHOLDER: [^\]]+\]/;
+// Word choices the proofreader should look at (we have not changed the words ourselves).
+const TERMS = [
+  [/midetryk/i, "Ordvalg: «varroatryk» eller «midetryk»? Vi bruker nå «midetryk», som varroa.dk."],
+  [/bundbakke/i, "Ordvalg: «bundbakke», «indskudsbakke» eller «skuffebund»?"],
+  [/frameld/i, "Ordvalg: «framelde» eller «afmelde»?"],
+  [/sommerbehandling eller træk/i,
+    "«træk» skal bety nektartrekk/honningtrekk (høsttap regnes fra avsluttet sommerbehandling eller trekk til " +
+      "innvintring). Forstår danske birøktere det slik, eller finnes et bedre ord?"],
+];
 const note = (path, daText) =>
   [
     MARK.test(daText) ? "PLASSHOLDER – må avklares" : "",
+    ...TERMS.filter(([re]) => re.test(daText)).map(([, n]) => n),
     path.endsWith("()") ? "tekst med variabler, vist med eksempelverdier (1 eller x)" : "",
   ]
     .filter(Boolean)
@@ -74,6 +84,11 @@ for (const [label, list] of [["etter-behandling", [items[0]]], ["maanedlig", [it
   const d = reminderEmail("https://varroavarsel.org", "TOKEN", list, "da");
   rows.push([`e-post.paaminnelse.${label}.emne`, n.subject, d.subject, "eksempel med bigårdene Lund og Li"]);
   rows.push([`e-post.paaminnelse.${label}.tekst`, n.text, d.text, "eksempel med bigårdene Lund og Li"]);
+}
+
+// Term notes also for the e-mail rows.
+for (const r of rows) {
+  for (const [re, n] of TERMS) if (re.test(r[2]) && !r[3].includes(n)) r[3] = [r[3], n].filter(Boolean).join("; ");
 }
 
 const cell = (v) => (/[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
