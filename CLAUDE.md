@@ -353,4 +353,6 @@ med påfølgende vintertap per anonym bigård (tilfeldig id per eksport), slik a
 - Lag Supabase-migrasjoner i `supabase/migrations`, ikke klikk i dashbordet.
 - Skriv tester for terskelberegning (også per land), landbestemmelse og RLS.
 - Commit små steg med tydelige meldinger.
+- Før hver push til main: `npm run build` (inkludert typesjekk, `tsc -b`) og hele testsuiten (`npx vitest run`) kjøres
+  lokalt og er grønne. Push aldri uten det (besluttet 2026-12-06, etter et Vercel-bygg som feilet på en typefeil).
 - Ikke legg inn analyseverktøy, sporing eller annonser.
