@@ -201,8 +201,9 @@ bare til reinvasjonsflagget.
 Danske terskler (Danmarks Biavlerforening, «Varroa – den bæredygtige strategi», 2026, s. 15–16; besluttet
 2026-12-06): naturlig nedfall bare i ISO-uke 24–26 (`thresholds.week_from/week_to`): lav under 2, moderat 2 til og
 med 8, høy over 8. Prosentmetoder: under 3 % lav, 3 % eller mer høy, ingen moderat (like grenser i
-`private.severity` = ingen moderat sone; grønn ≤ rød sjekkes). Månedene for 3 %-grensen er en plassholder (som de
-norske, mai–oktober). Kirchhain-tabellen brukes ikke. Danske tapsgrenser: ikke satt (plassholder). All bruk av
+`private.severity` = ingen moderat sone; grønn ≤ rød sjekkes). Månedene for 3 %-grensen (mai–oktober, som de
+norske) og tapsperiodene (som i Norge) er Varroavarsels valg til varroa.dk bekrefter dem. Kirchhain-tabellen brukes
+ikke. Danske tapsgrenser: ikke satt; tapskartet vises ikke for Danmark ennå (kommer senere). All bruk av
 terskler går via `private.threshold_for(country, method, dag)`.
 
 CO₂ (varroatester) er egen metode `co2` (% angrep): råverdien lagres uendret og dobles før fargelegging i begge

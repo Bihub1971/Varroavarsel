@@ -10,10 +10,10 @@
 --   limited to weeks 24-26. Other weeks: no Danish threshold, no colour.
 -- Percentage methods (alcohol wash, sugar roll; CO2 in the next migration): «Skadetærskel ved biprøver:
 --   3 mider pr. 100 bier = 3 %». Below 3 % low, 3 % or more high; Denmark has no moderate band for these.
---   [DA-PLASSHOLDER: måneder for 3 %-grensen bekreftes av varroa.dk] - for now the same months as the
---   Norwegian percentage limits (May-October).
+--   Months: May-October, as the Norwegian percentage limits; Varroavarsel's choice until varroa.dk confirms
+--   them (decided 2026-12-06; comment updated after this migration was applied, no SQL change).
 -- The old Kirchhain table (grams of bees, July-September) is marked historical by varroa.dk and is not used.
--- Danish loss limits: not set ([DA-PLASSHOLDER]); Danish cells are not shown on the loss map until they are.
+-- Danish loss limits: not set; Danish cells are not shown on the loss map until they are (comes later).
 --
 -- Norwegian thresholds are unchanged (no Norwegian row has equal limits or ISO weeks).
 

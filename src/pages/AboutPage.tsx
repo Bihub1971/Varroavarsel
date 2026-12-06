@@ -5,7 +5,7 @@ import { useAuth } from "../lib/auth";
 import { formatNumber, PRIVACY_POLICY_VERSION, STATUS_COLORS, summarizeThresholds } from "../lib/labels";
 import type { CellStatus, Threshold } from "../lib/types";
 import { APP_COUNTRY } from "../config";
-import { DANISH_ENABLED, t } from "../i18n";
+import { DANISH_ENABLED, lang, t } from "../i18n";
 
 // Data controller and contact (not translated).
 const CONTROLLER = "Eikely Honning AS";
@@ -98,6 +98,11 @@ export default function AboutPage() {
     <article className="mx-auto max-w-2xl space-y-8 p-4 leading-relaxed sm:p-6">
       <section id="om">
         <h1 className="mb-2 text-2xl font-bold">{t.about.title}</h1>
+        {lang === "da" && (
+          <p role="note" className="mb-3 rounded-lg border border-honey-100 bg-honey-50 p-3 text-sm">
+            {t.about.betaNote}
+          </p>
+        )}
         <p>{t.about.intro}</p>
       <nav aria-labelledby="innhold" className="mt-4 rounded-lg border border-stone-200 bg-white px-4 py-3">
         <h2 id="innhold" className="mb-1 text-sm font-semibold uppercase tracking-wide text-stone-500">{t.about.tocTitle}</h2>

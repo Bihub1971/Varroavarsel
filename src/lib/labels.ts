@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import type { CellStatus, CountMethod, Threshold } from "./types";
 
-export const PRIVACY_POLICY_VERSION = "2026-12-06";
+export const PRIVACY_POLICY_VERSION = "2026-12-06.2"; // Danish launch (beta)
 /**
  * Versions whose consent still holds. A newer version that only adds information (announced with a short
  * notice after login, see PolicyNotice) is appended here instead of asking everyone to consent again.
@@ -11,6 +11,7 @@ export const ACCEPTED_CONSENT_VERSIONS = [
   "2026-12-04",
   "2026-12-04.2",
   "2026-12-05",
+  "2026-12-06",
   PRIVACY_POLICY_VERSION,
 ];
 

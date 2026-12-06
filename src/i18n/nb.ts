@@ -763,6 +763,10 @@ export const nb = {
   },
   about: {
     title: "Om Varroavarsel",
+    /** Beta note, shown at the top of About only in the Danish version. */
+    betaNote:
+      "Den danske versjonen er ny. Ser du ord som høres feil ut, skriv til oss via innspillskjemaet på Min side " +
+      "eller kontakt@varroavarsel.org.",
     intro:
       "Varroavarsel er en gratis og reklamefri tjeneste der birøktere frivillig melder inn varroatellinger. Målet er " +
       "å gi alle et bilde av middtrykket i nærområdet og gjøre det lettere å oppdage reinvasjon.",

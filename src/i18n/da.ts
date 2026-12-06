@@ -2,7 +2,7 @@
 //
 // Draft translation: to be proofread by a Danish beekeeper before launch (scripts/export-danish-texts.mjs
 // writes all texts to one file). Text that depends on the country describes Denmark. Open points are marked
-// [DA-PLASSHOLDER: …]; i18n.test.ts lists them, and the launch check fails while any are left.
+// [DA-PLASSHOLDER: …] (none left at launch, 2026-12-06); placeholders.test.ts lists them, and the launch check fails while any are left.
 
 import type { Messages } from "./nb";
 
@@ -170,11 +170,11 @@ export const da: Messages = {
     changed: (apiary: string) => `Driftsformen for «${apiary}» er ændret til «Behandler mod varroa».`,
     changeError: "Driftsformen kunne ikke ændres. Prøv igen fra Mine bigårde.",
     importBadge: "Bigården er markeret som behandlingsfri",
-    linkShort: "Om behandlingsfri biavl [DA-PLASSHOLDER: dansk kilde]",
+    linkShort: "Om varroa og behandling (varroa.dk)",
     articlesTitle: "Læs mere om behandlingsfri biavl:",
     articles: [
       {
-        title: "[DA-PLASSHOLDER: dansk artikel om behandlingsfri biavl, f.eks. fra varroa.dk]",
+        title: "Danmarks Biavlerforening om varroa (varroa.dk)",
         url: "https://www.varroa.dk/",
       },
     ],
@@ -643,8 +643,8 @@ export const da: Messages = {
   losses: {
     title: "Indberet tab",
     intro:
-      "Indberet efterårs- og vintertab pr. bigård. Definitionerne følger COLOSS, så tallene kan sammenlignes med " +
-      "[DA-PLASSHOLDER: dansk vintertabsundersøgelse, f.eks. Danmarks Biavlerforenings].",
+      "Indberet efterårs- og vintertab pr. bigård. Definitionerne følger COLOSS, den internationale standard for " +
+      "undersøgelser af vintertab. Tabskortet vises endnu ikke for Danmark; det kommer senere.",
     closed: (next: string, opens: string) => `Indberetningen er lukket nu. Næste periode er ${next}, som åbner ${opens}.`,
     windows: "Efterårstab indberettes 1. oktober–31. december, vintertab 1. marts–31. maj.",
     openUntil: (label: string, closes: string) => `${label} kan indberettes til og med ${closes}.`,
@@ -764,6 +764,9 @@ export const da: Messages = {
   },
   about: {
     title: "Om Varroavarsel",
+    betaNote:
+      "Den danske version er ny. Ser du ord, der lyder forkert, så skriv til os via input-formularen på Min side " +
+      "eller kontakt@varroavarsel.org.",
     intro:
       "Varroavarsel er en gratis tjeneste uden reklamer, hvor biavlere frivilligt indberetter varroatællinger. Målet " +
       "er at give alle et billede af midetrykket i nærområdet og gøre det lettere at opdage reinvasion.",
@@ -797,8 +800,8 @@ export const da: Messages = {
     tableNote:
       "Kilde: Danmarks Biavlerforening, «Varroa – den bæredygtige strategi», 2026, s. 15–16 (varroa.dk). Mængden af " +
       "yngel i bifamilien påvirker biprøven, fordi en del af miderne sidder i de forseglede yngelceller. Uden for " +
-      "disse perioder giver metoden ingen farve. Månederne for grænsen på 3 %: [DA-PLASSHOLDER: måneder for " +
-      "3 %-grensen bekreftes av varroa.dk].",
+      "disse perioder giver metoden ingen farve. Månederne for grænsen på 3 % (maj–oktober) er Varroavarsels valg, " +
+      "indtil varroa.dk har bekræftet dem.",
     noModerate: "Hvor den grønne og den røde grænse er ens, findes der ingen orange (moderat) zone.",
     countryDifference:
       "Bigårde i Norge vurderes efter norske grænser. For procentmetoderne er præcis 3,0 % moderat i Norge, og " +
@@ -816,12 +819,11 @@ export const da: Messages = {
       "vises der.",
     lossTitle: "Tabskortet",
     loss:
-      "Efterårstab indberettes 1. oktober–31. december og vintertab 1. marts–31. maj [DA-PLASSHOLDER: samme " +
-      "tabsperioder som i Norge bekræftes for Danmark]. Tabskortet vises først, når indberetningen er lukket " +
+      "Efterårstab indberettes 1. oktober–31. december og vintertab 1. marts–31. maj, de samme perioder som i Norge. " +
+      "Perioderne er Varroavarsels valg, indtil varroa.dk har bekræftet dem. Tabskortet vises først, når indberetningen er lukket " +
       "(efterårstab fra 1. januar, vintertab fra 1. juni). Tab i procent er tabte bifamilier delt med alle " +
-      "indberettede bifamilier i feltet; sammenlagte bifamilier regnes ikke som tab. Grænserne for farverne i " +
-      "Danmark er endnu ikke fastlagt [DA-PLASSHOLDER: danske tabsgrænser], så danske felter vises ikke på " +
-      "tabskortet endnu. Vi viser også andelen af indberetninger med mistanke om varroa/virus, afrundet til " +
+      "indberettede bifamilier i feltet; sammenlagte bifamilier regnes ikke som tab. Tabskortet vises endnu " +
+      "ikke for Danmark; det kommer senere. Vi viser også andelen af indberetninger med mistanke om varroa/virus, afrundet til " +
       "nærmeste 10 %. Også her kræves mindst 3 forskellige biavlere pr. felt, og felter med for få indberettere " +
       "lægges sammen i større områder på samme måde som for midetrykket.",
     timelineTitle: "Tidslinje og udvikling",
@@ -925,8 +927,7 @@ export const da: Messages = {
     support: [
       "Varroavarsel er gratis og uden reklamer. Drift af database, e-mail og domæne koster omkring 3 500 norske " +
         "kroner om året, og udviklingen sker frivilligt.",
-      "[DA-PLASSHOLDER: dansk måde at støtte på (Vipps findes ikke i Danmark); afsnittet er skjult på dansk indtil " +
-        "da.]",
+      "Der findes endnu ingen dansk måde at støtte på.",
       "Helt frivilligt, og alle får nøjagtig den samme tjeneste. Alt, hvad der kommer ind, går til driften.",
     ],
   },
