@@ -167,8 +167,8 @@ describe("merging (one count per apiary, date and method)", () => {
     const highCount = buildPlan(high, both).counts[0];
     expect(lowCount).toMatchObject({ method: "treatment_drop", value: 180 });
     expect(highCount).toMatchObject({ method: "treatment_drop", value: 210 });
-    expect(treatmentDropLevel(lowCount.value, "DK", "2025-12-20")).toBe("low");
-    expect(treatmentDropLevel(highCount.value, "DK", "2025-12-20")).toBe("high");
+    expect(treatmentDropLevel(lowCount.value!, "DK", "2025-12-20")).toBe("low");
+    expect(treatmentDropLevel(highCount.value!, "DK", "2025-12-20")).toBe("high");
   });
 
   it("treatment drop without a treatment is accepted with a warning", () => {
