@@ -835,10 +835,11 @@ export const da: Messages = {
     privacyTitle: "Privatliv",
     policyUpdate: {
       title: "Privatlivspolitikken er opdateret",
-      text:
+      languageText:
         "Varroavarsel findes nu også på dansk og for bigårde i Danmark. Det sprog, du vælger (norsk eller dansk), " +
-        "gemmes i browseren og på din profil, så e-mailene kommer på det rigtige sprog. Hvor der er få " +
-        "indberettere, lægger kortet felter sammen til større områder, og du kan vælge at vise varroatrykket i et " +
+        "gemmes i browseren og på din profil, så e-mailene kommer på det rigtige sprog.",
+      text:
+        "Hvor der er få indberettere, lægger kortet felter sammen til større områder, og du kan vælge at vise varroatrykket i et " +
         "stort område med få indberettere (fra som standard). Du kan også angive driftsform for dine bigårde " +
         "(behandler mod varroa eller behandlingsfri drift); den er kun synlig for dig og bruges kun i statistik for " +
         "hele landet. Input, du sender fra Min side, læses kun af den dataansvarlige. Du behøver ikke at acceptere " +
@@ -857,9 +858,10 @@ export const da: Messages = {
         "påmindelser der er sendt (bigård og dato).",
       "Input, du sender fra Min side (tekst, kategori og tidspunkt).",
       "Tidspunktet, hvor du accepterede denne privatlivspolitik.",
-      "Det sprog, du har valgt (norsk eller dansk), i browseren og på din profil, så e-mailene kommer på det " +
-        "rigtige sprog.",
     ],
+    storedLanguage:
+      "Det sprog, du har valgt (norsk eller dansk), i browseren og på din profil, så e-mailene kommer på det " +
+      "rigtige sprog.",
     visibleTitle: "Hvem der ser hvad",
     visible: [
       "Den præcise placering og navnet på dine bigårde er kun synlig for dig.",

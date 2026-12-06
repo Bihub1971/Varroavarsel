@@ -824,10 +824,12 @@ export const nb = {
     privacyTitle: "Personvern",
     policyUpdate: {
       title: "Personvernerklæringen er oppdatert",
-      text:
+      /** Shown only when Danish is enabled (DANISH_ENABLED), before the text below. */
+      languageText:
         "Varroavarsel finnes nå også på dansk og for bigårder i Danmark. Språket du velger (norsk eller dansk), " +
-        "lagres i nettleseren og på profilen din, slik at e-postene kommer på riktig språk. Der det er få " +
-        "innmeldere, slår kartet sammen ruter til større områder, og du kan velge å vise middtrykket i et stort " +
+        "lagres i nettleseren og på profilen din, slik at e-postene kommer på riktig språk.",
+      text:
+        "Der det er få innmeldere, slår kartet sammen ruter til større områder, og du kan velge å vise middtrykket i et stort " +
         "område med få innmeldere (av som standard). Du kan også oppgi driftsform for bigårdene dine (behandler " +
         "mot varroa eller behandlingsfri drift); den er bare synlig for deg og brukes bare i statistikk for hele " +
         "landet. Innspill du sender fra Min side, leses bare av behandlingsansvarlig. Du trenger ikke å godta noe " +
@@ -846,9 +848,11 @@ export const nb = {
         "sendt (bigård og dato).",
       "Innspill du sender fra Min side (tekst, kategori og tidspunkt).",
       "Tidspunktet da du godtok denne personvernerklæringen.",
-      "Språket du har valgt (norsk eller dansk), i nettleseren og på profilen din, slik at e-postene kommer på " +
-        "riktig språk.",
     ],
+    /** Added to «stored» only when Danish is enabled (DANISH_ENABLED). */
+    storedLanguage:
+      "Språket du har valgt (norsk eller dansk), i nettleseren og på profilen din, slik at e-postene kommer på " +
+      "riktig språk.",
     visibleTitle: "Hvem som ser hva",
     visible: [
       "Den nøyaktige posisjonen og navnet på bigårdene dine er bare synlig for deg.",

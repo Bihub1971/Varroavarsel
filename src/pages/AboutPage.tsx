@@ -5,7 +5,7 @@ import { useAuth } from "../lib/auth";
 import { formatNumber, PRIVACY_POLICY_VERSION, STATUS_COLORS, summarizeThresholds } from "../lib/labels";
 import type { CellStatus, Threshold } from "../lib/types";
 import { APP_COUNTRY } from "../config";
-import { t } from "../i18n";
+import { DANISH_ENABLED, t } from "../i18n";
 
 // Data controller and contact (not translated).
 const CONTROLLER = "Eikely Honning AS";
@@ -203,7 +203,7 @@ export default function AboutPage() {
         <p className="mb-2 text-sm text-stone-600">{t.about.version(PRIVACY_POLICY_VERSION)}</p>
         <h3 className={H3}>{t.about.storedTitle}</h3>
         <ul className="list-disc space-y-1 pl-5">
-          {t.about.stored.map((item) => (
+          {(DANISH_ENABLED ? [...t.about.stored, t.about.storedLanguage] : t.about.stored).map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
