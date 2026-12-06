@@ -6,6 +6,7 @@ import type { FeatureCollection, Point, Polygon } from "geojson";
 import { supabase } from "../lib/supabase";
 import { cellCenter, cellFor, cellRing, cellsInBounds, cellOnLand, coveringCells, isLargerArea } from "../lib/h3";
 import { cellToCenterChild, getResolution } from "h3-js";
+import { cellsBounds, FIT_MAX_ZOOM, fitPadding } from "../lib/fitView";
 import { formatDate, formatMonth, formatMonthShort, formatNumber, STATUS_COLORS, todayIso } from "../lib/labels";
 import {
   cellHistory,
@@ -210,6 +211,9 @@ export default function MapPage() {
   // Set when the map opened on the latest month with colours because the default position was empty.
   const [fallback, setFallback] = useState<string | null>(null);
   const autoDefault = useRef<Position | null>(null);
+  // The fallback month whose cells the view should be fitted to (once, when the map first opens on it).
+  const fitPending = useRef<string | null>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const timelineRef = useRef<Timeline>({ position: NOW, history: null, months: [] });
   const panel = useRef<HTMLDivElement>(null);
@@ -419,6 +423,7 @@ export default function MapPage() {
   const togglePlay = () => {
     if (playing) return setPlaying(false);
     autoDefault.current = null;
+    fitPending.current = null;
     if (pos.indexOf(position) >= pos.length - 1) setPosition(pos[0]);
     setPlaying(true);
   };
@@ -464,6 +469,7 @@ export default function MapPage() {
     if (month) {
       setPosition(month);
       setFallback(month);
+      fitPending.current = month;
     }
   }, [cells, history, position, mode.kind, monthList]);
 
@@ -488,6 +494,30 @@ export default function MapPage() {
       map.once("render", () => performance.mark("cells-rendered"));
     }
   }, [shown, styleReady]);
+
+  // Fallback month: fit the view to its coloured cells once, after the panels have their final size.
+  useEffect(() => {
+    const map = mapRef.current;
+    const month = fitPending.current;
+    if (!map || !styleReady || !shown || month === null || position !== month) return;
+    const bounds = cellsBounds(shown.map((c) => c.h3_cell));
+    if (!bounds) return;
+    const frame = requestAnimationFrame(() => {
+      if (fitPending.current !== month) return;
+      fitPending.current = null;
+      const box = map.getContainer().getBoundingClientRect();
+      const items = [...(overlay.current?.children ?? [])].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0);
+      const padding = fitPadding({
+        width: box.width,
+        height: box.height,
+        panelBottom: (panel.current?.getBoundingClientRect().bottom ?? box.top) - box.top,
+        overlayTop: (items.length ? Math.min(...items.map((r) => r.top)) : box.bottom) - box.top,
+        overlayRight: (items.length ? Math.max(...items.map((r) => r.right)) : box.left) - box.left,
+      });
+      map.fitBounds(bounds, { padding, maxZoom: FIT_MAX_ZOOM, duration: 0 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [shown, styleReady, position]);
 
   // Info box when the map is (almost) empty: off season, or few coloured cells in the selected period.
   // The public functions only return coloured cells (never those under MIN_REPORTERS).
@@ -540,6 +570,7 @@ export default function MapPage() {
               setPlaying(false);
               setFallback(null);
               autoDefault.current = null;
+              fitPending.current = null;
               setPosition(p);
             }}
             playing={playing}
@@ -556,6 +587,7 @@ export default function MapPage() {
       </div>
       {/* Between the layer selector and the attribution; the legend scrolls inside if it is too tall. */}
       <div
+        ref={overlay}
         className="pointer-events-none absolute bottom-9 left-2 right-2 flex flex-col items-start justify-end sm:right-auto sm:w-80"
         style={{ top: panelHeight + 8 }}
       >
