@@ -795,9 +795,9 @@ export const da: Messages = {
       "3 %-grensen bekreftes av varroa.dk].",
     noModerate: "Hvor den grønne og den røde grænse er ens, findes der ingen orange (moderat) zone.",
     countryDifference:
-      "Bigårde i Norge vurderes efter norske grænser. Der er præcis 3,0 % moderat for procentmetoderne, og først over " +
-      "3 % er højt, mens 3 % eller mere er højt i Danmark. Naturligt nedfald giver farve i Norge i hele juni–oktober, " +
-      "i Danmark kun i uge 24–26.",
+      "Bigårde i Norge vurderes efter norske grænser. For procentmetoderne er præcis 3,0 % moderat i Norge, og " +
+      "først over 3 % er højt, mens 3 % eller mere er højt i Danmark. Naturligt nedfald giver farve i Norge i hele " +
+      "juni–oktober, i Danmark kun i uge 24–26.",
     co2:
       "CO₂-tællinger (varroatester) fordobles før farvelægningen, fordi CO₂ kun løsner omtrent halvdelen af miderne " +
       "(Danmarks Biavlerforening). Den målte værdi gemmes uændret og vises på Min side sammen med den justerede.",

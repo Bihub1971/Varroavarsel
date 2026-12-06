@@ -787,9 +787,9 @@ export const nb = {
     tableNote: "Grensene er foreløpige og vil bli justert. Utenfor disse månedene gir ikke metoden farge.",
     noModerate: "Der grønn og rød grense er like, finnes ingen oransje (moderat) sone.",
     countryDifference:
-      "Bigårder i Danmark vurderes etter danske grenser fra Danmarks Biavlerforening. Der er 3 % eller mer høyt " +
-      "for prosentmetodene, uten oransje sone, mens nøyaktig 3,0 % er moderat i Norge. Naturlig nedfall gir farge " +
-      "i Danmark bare i uke 24–26.",
+      "Bigårder i Danmark vurderes etter danske grenser fra Danmarks Biavlerforening. For prosentmetodene er " +
+      "3 % eller mer høyt i Danmark, uten oransje sone, mens nøyaktig 3,0 % er moderat i Norge. Naturlig nedfall " +
+      "gir farge i Danmark bare i uke 24–26.",
     co2:
       "CO₂-tellinger (varroatester) dobles før fargelegging, fordi CO₂ bare løsner omtrent halvparten av middene " +
       "(Danmarks Biavlerforening). Den målte verdien lagres uendret og vises på Min side sammen med den justerte.",
