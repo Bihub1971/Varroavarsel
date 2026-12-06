@@ -60,9 +60,16 @@ describe("reminderEmail in Danish", () => {
     expect(e.text).toContain("Li: månedens tælling (maj).");
   });
 
-  it("reminderLang: Danish only for da, otherwise Norwegian", () => {
-    expect([reminderLang("da"), reminderLang("da-DK"), reminderLang("nb"), reminderLang(undefined), reminderLang(3)]).toEqual([
-      "da", "da", "nb", "nb", "nb",
-    ]);
+  it("reminderLang: Danish only for exactly \"da\"; missing or anything else is Norwegian", () => {
+    expect(reminderLang("da")).toBe("da");
+    for (const v of [undefined, null, "", "nb", "no", "en", "DA", "da-DK", "dansk", " da", 3, {}, ["da"]]) {
+      expect(reminderLang(v)).toBe("nb");
+    }
+  });
+
+  it("an e-mail without a language is Norwegian", () => {
+    const e = reminderEmail("https://varroavarsel.org/", "tok-1", [item], reminderLang(undefined));
+    expect(e.subject).toBe("Tid for ny varroatelling: Lund");
+    expect(e.html).toContain('<html lang="nb"');
   });
 });

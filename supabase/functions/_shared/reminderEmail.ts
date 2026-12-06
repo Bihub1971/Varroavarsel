@@ -69,7 +69,7 @@ const TEXT = {
 
 /** "da" for Danish, otherwise Norwegian (also for a missing or unknown value). */
 export const reminderLang = (value: unknown): ReminderLang =>
-  typeof value === "string" && value.toLowerCase().startsWith("da") ? "da" : "nb";
+  value === "da" ? "da" : "nb"; // exactly "da" (as the site stores it); anything else or missing: Norwegian
 
 function weeksSince(ended: string, due: string) {
   return Math.round((Date.parse(due) - Date.parse(ended)) / (7 * 86_400_000));
