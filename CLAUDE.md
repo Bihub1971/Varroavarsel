@@ -302,6 +302,10 @@ tilhører minst 2 ulike birøktere og siste telling er innenfor vinduet (4 uker)
 - Dansk er av i produksjon til `VITE_ENABLE_DANISH=true` settes (alltid på i utvikling). Før det:
   `npm run check:danish` må bestå (ingen `[DA-PLASSHOLDER: …]` igjen), og `npm run export:danish` lager
   `oversettelse/dansk-tekster.csv` til språkvask.
+- Når dansk er av, nevner banneret og «Hva vi lagrer» ikke språkvalget (`policyUpdate.languageText`,
+  `storedLanguage`), og innloggingen lagrer ikke `lang` på profilen. Ved dansk lansering: øk
+  `PRIVACY_POLICY_VERSION` til lanseringsdatoen (og legg forrige versjon i `ACCEPTED_CONSENT_VERSIONS`) samtidig som
+  `VITE_ENABLE_DANISH=true` settes i Production, slik at alle får banneret med språksetningen.
 - Landet følger språket (`APP_COUNTRY` i `src/config.ts`): startutsnitt, terskler på Om-siden og land på
   Utvikling. Hver bigård vurderes likevel etter sitt eget land (`apiaries.country`).
 - Utvikling: Norge per fylke (Kartverket), Danmark per region (Natural Earth, `src/lib/regionPolygons.ts`, laget
