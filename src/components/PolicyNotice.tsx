@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { PRIVACY_POLICY_VERSION } from "../lib/labels";
-import { t } from "../i18n";
+import { DANISH_ENABLED, t } from "../i18n";
 
 const KEY = `varroavarsel.policyNotice.${PRIVACY_POLICY_VERSION}`;
 
@@ -36,7 +36,10 @@ export default function PolicyNotice() {
       <div className="mx-auto flex max-w-4xl flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
         <div className="flex-1">
           <p className="font-semibold">{t.about.policyUpdate.title}</p>
-          <p>{t.about.policyUpdate.text}</p>
+          <p>
+            {DANISH_ENABLED ? `${t.about.policyUpdate.languageText} ` : ""}
+            {t.about.policyUpdate.text}
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <Link to="/om#personvern" onClick={close} className="font-medium text-honey-700 underline">

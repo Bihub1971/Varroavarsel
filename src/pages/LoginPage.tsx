@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { rememberPendingConsent, useAuth } from "../lib/auth";
 import { FIELD, PRIMARY, SECONDARY } from "../components/FormStep";
 import { cleanCode, OTP_LENGTH } from "../lib/otp";
-import { lang, t } from "../i18n";
+import { DANISH_ENABLED, lang, t } from "../i18n";
 
 
 type SendState = "idle" | "sending" | "sent" | "error";
@@ -29,8 +29,9 @@ export default function LoginPage() {
   const sendEmail = () =>
     supabase.auth.signInWithOtp({
       email: email.trim(),
-      // lang is stored on a new user's profile, so their first e-mail is in their language.
-      options: { emailRedirectTo: `${window.location.origin}${from}`, data: { lang } },
+      // lang is stored on a new user's profile, so their first e-mail is in their language. Only when Danish is
+      // enabled: until then nothing about the language is stored (the privacy policy says so).
+      options: { emailRedirectTo: `${window.location.origin}${from}`, ...(DANISH_ENABLED ? { data: { lang } } : {}) },
     });
 
   async function submit(e: FormEvent) {

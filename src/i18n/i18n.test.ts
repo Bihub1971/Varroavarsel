@@ -125,3 +125,12 @@ describe("languages", () => {
     expect((1234.5).toLocaleString(da.meta.locale)).toBe("1.234,5");
   });
 });
+
+describe("privacy texts while Danish is hidden", () => {
+  it("the Norwegian banner and stored list do not mention Danish (that part is only shown with DANISH_ENABLED)", () => {
+    const shown = [nb.about.policyUpdate.text, ...nb.about.stored].join(" ");
+    expect(shown).not.toMatch(/dansk|Danmark/i);
+    expect(nb.about.policyUpdate.languageText).toMatch(/dansk/);
+    expect(nb.about.storedLanguage).toMatch(/dansk/);
+  });
+});
